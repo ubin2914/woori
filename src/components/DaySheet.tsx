@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { annivColor } from '../lib/annivIcons';
 import { haptic } from '../lib/haptics';
 import { createPortal } from 'react-dom';
 import { Ban, CalendarPlus, Heart, Lock, Send, Trash2 } from 'lucide-react';
@@ -54,11 +55,11 @@ export function DaySheet() {
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}</span></>} onClose={s.closeSheet} center>
-      {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <p key={a.name} className="anniv-line"><b>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}</div>}
+      {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}</div>}
 
       <div className="cards3">
-        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />데이트 요청</button>
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
+        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />데이트 요청</button>
         <button className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
@@ -213,8 +214,8 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   return (
     <Sheet title={<>{title} · {days.length}일 선택</>} onClose={s.closeSheet} center>
       <div className="cards3">
-        <button className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />데이트 요청</button>
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
+        <button className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />데이트 요청</button>
         <button className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
     </Sheet>

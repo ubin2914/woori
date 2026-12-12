@@ -13,3 +13,10 @@ export function annivIcon(a: { key: string; kind: string }): string | undefined 
   const f = BY_KEY[a.key] ?? BY_KEY[a.kind];
   return f ? url(f) : undefined;
 }
+
+// each icon's own stroke colour, so the day's name can wear the same colour
+const raw = import.meta.glob('../assets/icons/anniversary/*.svg', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+export function annivColor(a: { key: string; kind: string }): string | undefined {
+  const f = BY_KEY[a.key] ?? BY_KEY[a.kind];
+  return f ? raw[`../assets/icons/anniversary/${f}.svg`]?.match(/stroke="(#[0-9a-fA-F]{3,8})"/)?.[1] : undefined;
+}

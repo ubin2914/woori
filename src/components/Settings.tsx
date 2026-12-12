@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../data/store';
 import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
-import { annivIcon } from '../lib/annivIcons';
+import { annivColor, annivIcon } from '../lib/annivIcons';
 import { enablePush, pushState, type PushState } from '../lib/push';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
@@ -136,7 +136,7 @@ export function Settings() {
           {openDays && <div className="days-scroll day-grid">
             {GENERAL_DAYS.map((g) => { const on = isShown(prefs, g.key); return (
               <button key={g.key} type="button" className={`day-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setPref(g.key, !on)} aria-label={`${g.name} ${Number(g.md.slice(0, 2))}월 ${Number(g.md.slice(3))}일`}>
-                <span>{g.name}</span><img src={annivIcon({ key: g.key, kind: 'general' })} alt="" aria-hidden="true" width={16} height={16} />
+                <span style={on ? { color: annivColor({ key: g.key, kind: 'general' }) } : undefined}>{g.name}</span><img src={annivIcon({ key: g.key, kind: 'general' })} alt="" aria-hidden="true" width={16} height={16} />
               </button>
             ); })}
           </div>}
