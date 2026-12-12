@@ -15,7 +15,6 @@ export function Calendar() {
   const s = useStore();
   const { month, setMonth, goToday, openDay, selected, sheet } = s;
   const grid = useMemo(() => monthGrid(month), [month]);
-  const pc = s.members.find((x) => x.id !== s.meId)?.color ?? 'blue';
   const inp = useAnnivInput();
   const annivs = useMemo(() => anniversariesBetween(inp, grid[0], grid[41]), [inp, grid]);
   const events = visibleEvents(s);
@@ -103,9 +102,8 @@ export function Calendar() {
         })}
       </div>
       </div>
-      {/* legend envelopes use the partner colour, since letters come from them */}
       <div className="legend small">
-        {[...s.members].sort((a) => (a.id === s.meId ? -1 : 1)).map((m) => <span key={m.id}><i className={`dot ${m.color}`} />{m.nickname || m.name} 일정</span>)}<span><i className="sw date" />데이트</span><span><i className="sw wait" />수락 대기</span><span><i className="sw anniv" />우리 기념일</span><span><MiniEnvelope color={pc} />안 읽은 편지</span><span><MiniEnvelope color={pc} open />읽은 편지</span><span><i className="sw off" />못 만나</span>
+        {[...s.members].sort((a) => (a.id === s.meId ? -1 : 1)).map((m) => <span key={m.id}><i className={`dot ${m.color}`} />{m.nickname || m.name} 일정</span>)}<span><i className="sw date" />데이트</span><span><i className="sw wait" />수락 대기</span><span><i className="sw anniv" />우리 기념일</span><span><i className="sw off" />못 만나</span>
       </div>
     </section>
   );

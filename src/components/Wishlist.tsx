@@ -49,7 +49,7 @@ export function Wishlist() {
         </ul>
       )}
       <form className="wish-in below" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="너랑 하고 싶은 것" maxLength={80} enterKeyHint="done" />
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="함께 하고 싶은 것" maxLength={80} enterKeyHint="done" />
         <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
       </form>
       {undone > 0 && lastWeek && <button className="btn ghost" style={{ marginTop: 8 }} disabled={s.busy} onClick={async () => { const n = await s.carryOver(); if (n !== null) s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
