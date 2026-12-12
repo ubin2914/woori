@@ -70,7 +70,6 @@ export function Settings() {
         <div className="people">
           {[me, other].map((m) => (
             <button key={m.id} className="pcard" onClick={() => (m.id === me.id ? setPop('me') : s.showToast('상대 정보는 상대가 직접 바꿀 수 있어요'))}>
-              <span className="pc-who">{m.id === me.id ? '나' : '상대'}</span>
               <span className={`avatar ${m.color}`}>{m.avatar ? <img src={m.avatar} alt="" /> : <span>사진</span>}</span>
               <b>{m.name || '이름'}</b>
               <span className="pc-nick">{m.nickname || '애칭'}</span>

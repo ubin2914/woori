@@ -534,3 +534,11 @@ html, body { touch-action: manipulation; }
 .cal-board .cell.bg-date, .cal-board .cell.bg-anniv { box-shadow: none; }
 .sw.date { background: #FCD4E2; } .sw.anniv { background: #B0DEF4; } .sw.wait { border-color: #E7A3BC; }
 .legend .dot { width: 6px; height: 6px; }
+
+/* profile card exactly as mockup WSettings */
+.page .people { gap: 14px; padding: 10px 0 16px; }
+.pcard { gap: 8px; padding: 14px 10px 12px; border-radius: 16px; background: #EBECEF; box-shadow: var(--raised); color: #656975; }
+.pcard .avatar { box-shadow: inset 1px 1px 2px rgba(160,165,178,.22); font-size: 11px; color: #656975; }
+.pcard b { font-size: 16px; font-weight: 600; color: #4B4F5A; }
+.pcard .pc-nick { margin-top: -6px; font-size: 13px; color: #656975; }
+.pcard .pc-b { font-size: 12px; color: #9295A0; }
