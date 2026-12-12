@@ -36,7 +36,7 @@ interface Actions {
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
-  requestDate(d: Ymd): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  requestDate(d: Ymd, message?: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -50,7 +50,7 @@ export const live = (r: DateRequest) => r.status === 'pending' || r.status === '
 // ── row mapping ──
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: r.title, memo: r.memo, visibility: r.visibility, allDay: r.all_day, startDate: r.start_date, endDate: r.end_date, startTime: r.start_time?.slice(0, 5) ?? null, endTime: r.end_time?.slice(0, 5) ?? null, version: r.version });
-const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by });
+const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
@@ -82,7 +82,12 @@ export const useStore = create<State & Actions>((set, get) => {
     const rows = ok<any[]>(await sb.from('events').select('*').lte('start_date', b).gte('end_date', a));
     set({ events: rows.map(mEvent) });
   }
-  async function loadRequests() { set({ requests: ok<any[]>(await sb.from('date_requests').select('*').in('status', ['pending', 'confirmed'])).map(mReq) }); }
+  // live requests, plus recent declines so the sender sees the answer
+  async function loadRequests() {
+    const live = ok<any[]>(await sb.from('date_requests').select('*').in('status', ['pending', 'confirmed']));
+    const declined = ok<any[]>(await sb.from('date_requests').select('*').eq('status', 'declined').gte('date', todaySeoul()));
+    set({ requests: [...live, ...declined].map(mReq) });
+  }
   async function loadUnavailable() { set({ unavailable: ok<any[]>(await sb.from('unavailable_days').select('user_id,date')).map((r) => ({ userId: r.user_id, date: r.date })) }); }
   async function loadWishes() { set({ wishes: ok<any[]>(await sb.from('wishes').select('*').eq('month', get().month).order('created_at')).map(mWish) }); }
   async function loadPeople() {
@@ -190,12 +195,17 @@ export const useStore = create<State & Actions>((set, get) => {
     deleteEvent: (id) => DEMO ? act(D((d) => { d.events = d.events.filter((x) => x.id !== id); }))
       : act(async () => { const r = ok<any[]>(await sb.from('events').delete().eq('id', id).select('id')); if (!r.length) throw new Error('stale'); }, loadEvents),
 
-    requestDate: (date) => DEMO ? act(D((d) => {
+    requestDate: (date, message = '') => DEMO ? act(D((d) => {
       if (date < todaySeoul()) throw new Error('past_date');
       if (d.unavailable.some((u) => u.date === date)) throw new Error('unavailable');
       if (d.requests.some((r) => r.date === date && live(r))) throw new Error('already_requested');
-      d.requests.push({ id: demoId(), date, requesterId: d.meId, status: 'pending', respondedBy: null });
-    })) : act(async () => { ok(await sb.rpc('request_date', { p_date: date })); }, loadRequests),
+      d.requests.push({ id: demoId(), date, requesterId: d.meId, status: 'pending', respondedBy: null, message: message.trim().slice(0, 500), readAt: null });
+    })) : act(async () => { ok(await sb.rpc('request_date', message.trim() ? { p_date: date, p_message: message.trim().slice(0, 500) } : { p_date: date })); }, loadRequests),
+    async readLetter(id) {
+      const now = new Date().toISOString();
+      set((st) => ({ requests: st.requests.map((r) => (r.id === id && !r.readAt ? { ...r, readAt: now } : r)) }));
+      if (!DEMO) await sb.rpc('read_letter', { p_id: id }); // reading never changes the status
+    },
     respond: (id, accept) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: d.meId } : r)); }))
       : act(async () => { ok(await sb.rpc('respond_date', { p_id: id, p_accept: accept })); }, loadRequests),
     cancelRequest: (id) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && live(r) ? { ...r, status: 'cancelled' } : r)); }))

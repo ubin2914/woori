@@ -11,11 +11,11 @@ export function EventEditor() {
   const base = s.selected ?? today;
   const [title, setTitle] = useState(ex?.title ?? '');
   const [vis, setVis] = useState<Visibility>(ex?.visibility ?? 'shared');
-  const [allDay, setAllDay] = useState(ex?.allDay ?? true);
+  const [allDay] = useState(ex?.allDay ?? true); // new events are all-day; older timed ones keep their time
   const [start, setStart] = useState(ex?.startDate ?? base);
   const [end, setEnd] = useState(ex?.endDate ?? base);
-  const [st, setSt] = useState(ex?.startTime ?? '12:00');
-  const [et, setEt] = useState(ex?.endTime ?? '');
+  const [st] = useState(ex?.startTime ?? '12:00');
+  const [et] = useState(ex?.endTime ?? '');
   const [memo, setMemo] = useState(ex?.memo ?? '');
   const [del, setDel] = useState(false);
   const mine = !ex || ex.authorId === s.meId;
@@ -38,19 +38,11 @@ export function EventEditor() {
           </div>
           <span className="muted small">{vis === 'shared' ? '둘 다 볼 수 있고, 상대에게 알림이 가요' : '나에게만 보이고, 알림도 가지 않아요'}</span>
         </div>
-        <div className="seg" role="group">
-          <button type="button" aria-pressed={allDay} onClick={() => setAllDay(true)}>종일</button>
-          <button type="button" aria-pressed={!allDay} onClick={() => setAllDay(false)}>시간 지정</button>
-        </div>
         <div className="two">
           <label className="field"><span>시작</span><input className="input" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} /></label>
           <label className="field"><span>끝</span><input className="input" type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
-        {!allDay && <div className="two">
-          <label className="field"><span>시작 시각</span><input className="input" type="time" value={st} onChange={(e) => setSt(e.target.value)} /></label>
-          <label className="field"><span>끝 시각 (선택)</span><input className="input" type="time" value={et} onChange={(e) => setEt(e.target.value)} /></label>
-        </div>}
-        <label className="field"><span>메모 (선택)</span><textarea className="input" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={500} /></label>
+        <label className="field"><span>메모</span><input className="input" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="짧게 메모 (선택)" maxLength={40} /></label>
         <button className="btn block accent" type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
         {ex && ex.authorId === s.meId && <button type="button" className="btn ghost block" onClick={() => setDel(true)}>일정 삭제</button>}
       </form>

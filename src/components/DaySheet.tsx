@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ban, CalendarPlus, Heart, Lock } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { anniversariesBetween } from '../lib/anniversaries';
@@ -7,6 +8,7 @@ import { dayInfo } from '../lib/dayKind';
 import { Sheet } from './Sheet';
 import { josa } from '../lib/josa';
 import { useAnnivInput, useToday } from './hooks';
+import { LetterWin } from './Letter';
 
 type Pop = null | 'date' | 'off';
 
@@ -26,13 +28,18 @@ export function DaySheet() {
   const partnerOff = info.unavailableBy.includes(partner.id);
   const past = d < today;
   const [pop, setPop] = useState<Pop>(null);
+  // a received letter keeps its window until closed, even after answering
+  const [letter] = useState(req?.status === 'pending' && req.requesterId !== me.id ? req : null);
   const [, m, day] = parts(d);
 
   // short status line under the title
   const status = req?.status === 'confirmed' ? '데이트 확정'
     : req?.status === 'pending' ? (req.requesterId === me.id ? `${pName}의 답을 기다리는 중` : `${pName}에게 데이트 요청이 왔어요!`)
+    : s.requests.some((r) => r.date === d && r.status === 'declined' && r.requesterId === me.id) ? `${josa(pName, '이', '가')} 다른 날 만나자고 했어요`
     : info.unavailableBy.length ? (myOff && partnerOff ? '둘 다 못 만나는 날' : myOff ? '내가 못 만나는 날' : `${josa(pName, '이', '가')} 못 만나는 날`)
     : '';
+
+  if (letter) return <LetterWin req={letter} />;
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}</span></>} onClose={s.closeSheet} center>
@@ -67,22 +74,25 @@ export function DaySheet() {
   );
 }
 
-function Popup({ icon, tone, title, text, children, close }: { icon: React.ReactNode; tone: string; title: string; text?: string; children: React.ReactNode; close(): void }) {
+function Popup({ icon, tone, title, text, quote, extra, children, close }: { icon: React.ReactNode; tone: string; title: string; text?: string; quote?: boolean; extra?: React.ReactNode; children: React.ReactNode; close(): void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [close]);
-  return (
+  // portal: the depth-1 window is transformed, which would trap a fixed child inside it
+  return createPortal(
     <>
       <div className="scrim top" onClick={close} />
       <div className="modal pop2" role="dialog" aria-modal="true" aria-label={title}>
         <span className={`pop-ic ${tone}`}>{icon}</span>
         <h3>{title}</h3>
-        {text && <p>{text}</p>}
+        {text && <p className={quote ? 'quote' : undefined}>{text}</p>}
+        {extra}
         <div className="two-btn">{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
@@ -93,10 +103,11 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const pName = partner.nickname || partner.name;
   const req = info.request;
   const tone = `me-${me.color}`;
-  const run = async (p: Promise<boolean>, msg?: string) => { if (await p) { if (msg) s.showToast(msg); close(); } };
+  const [msg, setMsg] = useState('');
+  const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
   if (req?.status === 'confirmed') return (
-    <Popup icon={<Heart />} tone="date" title={`${m}월 ${day}일은 데이트 날이에요`} text="둘 다 보고 싶은 날이에요." close={close}>
+    <Popup icon={<Heart />} tone="date" title={`${m}월 ${day}일은 데이트 날이에요`} text={req.message || '둘 다 보고 싶은 날이에요.'} quote={!!req.message} close={close}>
       <button className="btn" onClick={close}>닫기</button>
       <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '데이트를 취소했어요')}>데이트 취소</button>
     </Popup>
@@ -107,12 +118,6 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
       <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '요청을 취소했어요')}>요청 취소</button>
     </Popup>
   );
-  if (req?.status === 'pending') return (
-    <Popup icon={<Heart />} tone={tone} title={`${pName}에게 데이트 요청이 왔어요!`} text={`${m}월 ${day}일에 만나고 싶대요.`} close={close}>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.respond(req.id, false))}>🥺 다른 날 만나자</button>
-      <button className={`btn ${tone}`} disabled={s.busy} onClick={() => run(s.respond(req.id, true), '데이트가 확정됐어요')}>😘 나도 보고 싶어</button>
-    </Popup>
-  );
   const why = past ? '지난 날에는 요청할 수 없어요.' : info.unavailableBy.length ? '못 만나는 날로 표시돼 있어서 요청할 수 없어요.' : '';
   if (why) return (
     <Popup icon={<Heart />} tone={tone} title="데이트 요청" text={why} close={close}>
@@ -120,9 +125,10 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     </Popup>
   );
   return (
-    <Popup icon={<Heart />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 알림이 가고, 수락하면 달력이 연보라색으로 바뀌어요.`} close={close}>
+    <Popup icon={<Heart />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지로 전해져요. 수락하면 달력이 연보라색으로 바뀌어요.`} close={close}
+      extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
       <button className="btn" onClick={close}>취소</button>
-      <button className={`btn ${tone}`} disabled={s.busy} onClick={() => run(s.requestDate(d), `${pName}에게 데이트를 요청했어요`)}>데이트 요청하기</button>
+      <button className={`btn ${tone}`} disabled={s.busy} onClick={() => run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`)}>데이트 요청하기</button>
     </Popup>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useStore, visibleEvents } from '../data/store';
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { memberById, useStore, visibleEvents } from '../data/store';
+import { MiniEnvelope } from './Letter';
 import { anniversariesBetween } from '../lib/anniversaries';
 import { addMonths, monthGrid, parts, ymOf } from '../lib/date';
 import { dayInfo } from '../lib/dayKind';
@@ -34,22 +35,24 @@ export function Calendar() {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;
           const sel = sheet && selected === d;
+          const incoming = info.request?.status === 'pending' && info.request.requesterId !== s.meId;
           const label = [
-            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : info.pending ? '데이트 응답 대기' : '',
+            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? '데이트 응답 대기' : '',
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
-            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}`} onClick={() => openDay(d)} aria-label={label}>
+            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}`} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
               {info.annivs[0] && info.bg === 'anniv' && <span className="cap">{info.annivs[0].name}</span>}
-              {info.bg === 'date' && <span className="cap">데이트</span>}
+              {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
+              {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>
           );
         })}
       </div>
       <div className="legend small">
-        <span><i className="sw date" />데이트</span><span><i className="sw anniv" />기념일</span><span><i className="sw wait" />대기</span><span><i className="sw off" />못 만나</span>
+        <span><i className="sw date" />데이트</span><span><i className="sw anniv" />기념일</span><span><i className="sw wait" />보낸 요청</span><span><MiniEnvelope color={s.members.find((m) => m.id !== s.meId)?.color ?? 'blue'} />받은 편지</span><span><i className="sw off" />못 만나</span>
       </div>
     </section>
   );
