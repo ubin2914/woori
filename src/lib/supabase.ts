@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
 };
 export function errText(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? '';
+  const code = (e as { code?: string })?.code ?? '';
+  if (code === 'over_email_send_rate_limit' || /rate limit/i.test(msg)) return '메일을 너무 자주 보냈어요. 1시간쯤 뒤에 한 번만 다시 눌러 주세요';
+  if (code === 'invalid_credentials' || /Invalid login/i.test(msg)) return '이메일이나 비밀번호가 맞지 않아요';
   for (const k in MESSAGES) if (msg.includes(k)) return MESSAGES[k];
   if (!navigator.onLine || /fetch|network/i.test(msg)) return '인터넷 연결을 확인해 주세요. 저장하지 못했어요';
   return '저장하지 못했어요. 다시 시도해 주세요';
