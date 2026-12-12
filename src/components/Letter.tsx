@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Heart, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DateRequest, Member } from '../data/types';
 import { fmtDate, fmtShort } from '../lib/date';
@@ -67,8 +67,8 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
             <p className="from">From. {fromName}</p>
           </article>
           <div className="letter-acts">
-            <button className={`btn me-${me.color}`} disabled={s.busy} onClick={() => answer(true)}><Heart />나도 좋아!</button>
-            <button className="btn offb" disabled={s.busy} onClick={() => answer(false)}><Calendar />다른 날 만나자</button>
+            <button className={`btn me-${me.color}`} disabled={s.busy} onClick={() => answer(true)}>수락</button>
+            <button className="btn offb" disabled={s.busy} onClick={() => answer(false)}>거절</button>
           </div>
         </div>
       )}
