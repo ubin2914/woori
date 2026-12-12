@@ -43,7 +43,7 @@ export function DaySheet() {
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}</span></>} onClose={s.closeSheet} center>
-      {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <span key={a.name} className="tag anniv">{a.name}</span>)}</div>}
+      {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <p key={a.name} className="anniv-line"><b>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}</div>}
 
       <div className="cards3">
         <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />데이트 요청</button>

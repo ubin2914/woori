@@ -431,3 +431,6 @@ button.next:active { box-shadow: var(--pressed); }
 .letter-read .letter-acts .btn { height: 40px; min-height: 40px; border-radius: 12px; font-size: 13px; }
 .letter-read .letter-acts .btn svg { width: 16px; height: 16px; }
 .letter-win, .letter-read { animation: fade 200ms ease-out; }
+.annivs { display: grid; gap: 2px; }
+.anniv-line { margin: 0; font-size: 13px; color: var(--text2); line-height: 1.5; }
+.anniv-line b { font-weight: 500; color: var(--annivInk); }

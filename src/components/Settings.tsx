@@ -124,7 +124,8 @@ export function Settings() {
         <Sheet title="자동 기념일 표시" onClose={close} popup>
           {[['start', '처음 사귄 날'], ['hundred', '100일 단위'], ['year', '주년'], ['birthday', '생일']].map(([k, l]) => <label key={k} className="tg-row"><span>{l}</span><Toggle on={isShown(prefs, k)} set={(v) => setPref(k, v)} label={l} /></label>)}
           <Line />
-          {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row"><span>{g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
+          <label className="tg-row"><span>특별한 날 (새해·발렌타인데이 등)</span><Toggle on={GENERAL_DAYS.some((g) => isShown(prefs, g.key))} set={(v) => s.updateCouple({ annivPrefs: { ...prefs, ...Object.fromEntries(GENERAL_DAYS.map((g) => [g.key, v])) } })} label="특별한 날 모두" /></label>
+          {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span>{g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
         </Sheet>
       )}
       {pop === 'install' && (
