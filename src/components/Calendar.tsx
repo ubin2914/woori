@@ -86,7 +86,7 @@ export function Calendar() {
           return (
             <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
-              {info.annivs[0] && info.bg === 'anniv' && (annivIcon(info.annivs[0]) ? <img className="cap-ico" src={annivIcon(info.annivs[0])} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : <span className="cap">{info.annivs[0].name}</span>)}
+              {info.annivs[0] && info.bg === 'anniv' && (info.annivs[0].kind !== 'hundred' && info.annivs[0].kind !== 'year' && annivIcon(info.annivs[0]) ? <img className="cap-ico" src={annivIcon(info.annivs[0])} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : <span className="cap">{info.annivs[0].name}</span>)}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
               {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>

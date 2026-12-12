@@ -1,4 +1,5 @@
 import { ChevronRight, Settings } from 'lucide-react';
+import { annivIcon } from '../lib/annivIcons';
 import { live, useStore } from '../data/store';
 import { dayCount, nextAnniversary } from '../lib/anniversaries';
 import { dday, fmtDate, fmtShort } from '../lib/date';
@@ -60,7 +61,7 @@ export function Upcoming() {
     <section className="sec">
       <div className="sec-h"><h2>다가오는 날</h2></div>
       <button className="upc" onClick={() => openDay(a.date)}>
-        <span className="upc-t"><b>{a.name}</b><span className="muted small">{fmtShort(a.date)}</span></span>
+        {annivIcon(a) && <img className="upc-ico" src={annivIcon(a)} alt="" aria-hidden="true" width={16} height={16} />}<span className="upc-t"><b>{a.name}</b><span className="muted small">{fmtShort(a.date)}</span></span>
         <span className="tag anniv">{dday(today, a.date)}</span>
       </button>
     </section>

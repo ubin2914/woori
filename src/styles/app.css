@@ -496,3 +496,5 @@ html, body { touch-action: manipulation; }
 .pcard .avatar, .pcard .avatar img { width: 52px; height: 52px; border-radius: 14px; }
 .cell .cap-ico { width: 16px; height: 16px; margin-top: 3px; }
 .day-card img { width: 16px; height: 16px; }
+.upc-ico { width: 16px; height: 16px; flex: none; }
+.upc-ico + .upc-t { flex: 1; }
