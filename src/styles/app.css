@@ -617,3 +617,4 @@ html, body { touch-action: manipulation; }
 .btn.yel { background: var(--date-bg); color: var(--date-ink); box-shadow: var(--raised-s); }
 .btn.yel:active { box-shadow: var(--pressed); }
 .pop-ic.yel .heart-fill { fill: #E9C552; stroke: #E9C552; }
+.pw-box { display: grid; gap: 8px; padding: 4px 2px 12px; }

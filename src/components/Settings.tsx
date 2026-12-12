@@ -6,6 +6,7 @@ import { annivColor, annivIcon } from '../lib/annivIcons';
 import { enablePush, pushState, type PushState } from '../lib/push';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
+import { sb } from '../lib/supabase';
 
 const Toggle = ({ on, set, label, disabled }: { on: boolean; set(v: boolean): void; label: string; disabled?: boolean }) => (
   <button type="button" className="toggle" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => set(!on)} />
@@ -99,6 +100,8 @@ export function Settings() {
           <div className="offs-b">{offs.map((o) => <button key={o.v} className="off-b" aria-pressed={n.offsets.includes(o.v)} disabled={!n.all || !n.anniversary} onClick={() => s.updateNotif({ offsets: n.offsets.includes(o.v) ? n.offsets.filter((x) => x !== o.v) : [...n.offsets, o.v] })}>{o.l}</button>)}</div>
         </div>
 
+        <h2 className="grp">계정</h2>
+        <PwRow />
         <h2 className="grp">앱</h2>
         <Nav label="홈 화면에 설치하기" value="안내 보기" onClick={() => setPop('install')} />
         <Line />
@@ -168,4 +171,35 @@ function PushRow({ meId }: { meId: string }) {
     try { const r = await enablePush(meId); setSt(r); if (r === 'on') showToast('알림을 켰어요'); } catch { showToast('알림을 켜지 못했어요'); }
   };
   return <Nav label="이 기기에서 알림 받기" value={st ? label : ''} onClick={tap} />;
+}
+
+// change the password right here (signed in already, so no email is needed)
+function PwRow() {
+  const showToast = useStore((st) => st.showToast);
+  const demo = useStore((st) => st.demo);
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState(''), [pw2, setPw2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (pw.length < 6) return showToast('비밀번호는 6자 이상이어야 해요');
+    if (pw !== pw2) return showToast('두 비밀번호가 달라요');
+    if (demo) { showToast('미리보기에서는 바꿀 수 없어요'); return setOpen(false); }
+    setBusy(true);
+    const { error } = await sb.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) return showToast(error.message.includes('different') ? '이전과 다른 비밀번호를 써 주세요' : '비밀번호를 바꾸지 못했어요');
+    showToast('비밀번호를 바꿨어요'); setPw(''); setPw2(''); setOpen(false);
+  };
+  return (
+    <>
+      <Nav label="비밀번호 바꾸기" value="" onClick={() => setOpen(!open)} />
+      {open && (
+        <div className="pw-box">
+          <input className="input" type="password" autoComplete="new-password" placeholder="새 비밀번호 (6자 이상)" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <input className="input" type="password" autoComplete="new-password" placeholder="한 번 더" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+          <button className="btn block" disabled={busy} onClick={save}>{busy ? '바꾸는 중…' : '바꾸기'}</button>
+        </div>
+      )}
+    </>
+  );
 }
