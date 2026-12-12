@@ -59,9 +59,9 @@ async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   let n = 0;
   for (const s of subs) {
     try {
-      // iPhone always adds its own "from 우리" line, which a web app cannot remove. So everything goes on one title line
-      // (detail joined with " · ", the phone cuts it if long) and the body stays empty: two lines in total.
-      const one = { ...msg, title: msg.body ? `${msg.title} · ${msg.body}` : msg.title, body: '' };
+      // iPhone always adds its own "from 우리" line, which a web app cannot remove. So only the title is sent
+      // (no date/detail line): two lines in total. The details are in the app.
+      const one = { ...msg, body: '' };
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(one), { TTL: 86400, urgency: 'normal' });
       n++;
     } catch (e) {
