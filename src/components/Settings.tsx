@@ -91,7 +91,7 @@ export function Settings() {
         <Line />
         <label className="tg-row"><span>전체 알림</span><Toggle on={n.all} set={(v) => s.updateNotif({ all: v })} label="전체 알림" /></label>
         <Line />
-        {([['date', '데이트'], ['shared', '공유 일정'], ['wish', '위시리스트'], ['anniversary', '기념일']] as const).map(([k, l]) => (
+        {([['date', '데이트'], ['anniversary', '기념일']] as const).map(([k, l]) => (
           <label key={k} className="tg-row sub"><span>{l}</span><Toggle on={n[k]} disabled={!n.all} set={(v) => s.updateNotif({ [k]: v })} label={l} /></label>
         ))}
         <div className="offs">
