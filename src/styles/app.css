@@ -173,6 +173,12 @@ button.next:active { box-shadow: var(--pressed); }
 .wish { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 2px; border: 0; background: none; text-align: left; color: var(--strong); }
 .wishes li.done .wish span { text-decoration: line-through; color: var(--text2); }
 .wishes li.done .dot { opacity: .45; }
+.wish-in.below { margin: 14px 0 0; }
+.chk { flex: none; width: 22px; height: 22px; border: 0; padding: 0; border-radius: 7px; background: var(--bg); box-shadow: -1px -1px 2px #FFFFFF, 1px 1px 3px #CDD0D6; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+.chk[aria-pressed="true"] { box-shadow: inset 2px 2px 4px #C9CCD3, inset -2px -2px 4px #FFFFFF; }
+.chk svg { width: 14px; height: 14px; stroke-width: 2; }
+.wishes .wish { padding-left: 12px; }
+.wishes .dot { flex: none; width: 6px; height: 6px; margin-right: 4px; }
 .more { width: 40px; height: 40px; border: 0; background: none; color: var(--text2); display: grid; place-items: center; border-radius: 50%; }
 .more:active { box-shadow: var(--pressed-s); }
 .more svg { width: 18px; stroke-width: 1.5; }

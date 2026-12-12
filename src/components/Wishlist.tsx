@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
+import { josa } from '../lib/josa';
 import { memberById, useStore } from '../data/store';
 import { MONTH_EN, daysInMonth, ymOf } from '../lib/date';
 import { useToday } from './hooks';
@@ -21,10 +22,6 @@ export function Wishlist() {
   return (
     <section className="sec" id="wishlist" aria-label="위시리스트">
       <div className="sec-h"><h2 className="wish-title">{MONTH_EN[m - 1]} Wishlist</h2></div>
-      <form className="wish-in" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="너랑 하고 싶은 것" maxLength={80} enterKeyHint="done" />
-        <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
-      </form>
       {items.length === 0 ? <p className="muted small">이달의 위시가 아직 없어요</p> : (
         <ul className="rows wishes">
           {items.map((w) => {
@@ -39,16 +36,22 @@ export function Wishlist() {
             );
             return (
               <li key={w.id} className={w.done ? 'done' : ''}>
-                <button className="wish" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done} disabled={s.busy}>
-                  <i className={`dot ${a.color}`} aria-label={a.nickname || a.name} />
+                <button className="chk" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done} aria-label={w.done ? '완료 취소' : '완료'} disabled={s.busy}>
+                  {w.done && <Check />}
+                </button>
+                <button className="wish" onClick={() => setEdit({ id: w.id, text: w.text })} aria-label={`${w.text}, 눌러서 수정`}>
                   <span>{w.text}</span>
                 </button>
-                <button className="more" onClick={() => setEdit({ id: w.id, text: w.text })} aria-label="수정 또는 삭제"><MoreHorizontal /></button>
+                <i className={`dot ${a.color}`} aria-label={`${a.nickname || a.name}${josa(a.nickname || a.name, '이', '가')} 적음`} />
               </li>
             );
           })}
         </ul>
       )}
+      <form className="wish-in below" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="너랑 하고 싶은 것" maxLength={80} enterKeyHint="done" />
+        <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
+      </form>
       {undone > 0 && lastWeek && <button className="btn ghost" style={{ marginTop: 8 }} disabled={s.busy} onClick={async () => { const n = await s.carryOver(); if (n !== null) s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
     </section>
   );

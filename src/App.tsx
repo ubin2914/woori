@@ -39,8 +39,8 @@ export default function App() {
       <Header />
       <Hero />
       <Calendar />
-      <Wishlist />
       <NextDate />
+      <Wishlist />
       <Upcoming />
       {sheet === 'day' && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
