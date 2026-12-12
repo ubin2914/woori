@@ -461,3 +461,16 @@ html, body { touch-action: manipulation; }
 .fold { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: 15px; color: var(--strong); text-align: left; }
 .fold svg { width: 16px; height: 16px; color: var(--text2); transition: transform 150ms; }
 .days-scroll { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--divider); }
+.cell.picking { box-shadow: inset 0 0 0 1.5px var(--strong); }
+.cal-grid { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* keyboard: popups centre in the space above it */
+:root { --kb: 0px; }
+.modal, .win { top: calc((100% - var(--kb)) / 2); max-height: calc(100dvh - var(--kb) - 24px); overflow-y: auto; }
+.modal.pop2 p { white-space: pre-line; }
+.btn.icon-only svg { width: 20px; height: 20px; stroke-width: 1.6; }
+.pop-ic.me-pink .heart-fill { fill: #F4A9C3; stroke: none; }
+.pop-ic.me-blue .heart-fill { fill: #8CCBEA; stroke: none; }
+.modal.pop { width: min(360px, calc(100vw - 56px)); }
+.btn.save-off { color: var(--text2); }
+.input.warn { box-shadow: inset 0 0 0 1.5px #E5484D; animation: shake .3s ease-in-out; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }

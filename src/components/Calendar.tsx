@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { MiniEnvelope } from './Letter';
@@ -19,12 +19,47 @@ export function Calendar() {
   const events = visibleEvents(s);
   const [y, m] = month.split('-').map(Number);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  // long-press a day, then drag across days to pick a range
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [pick, setPick] = useState<{ a: string; b: string } | null>(null);
+  const pickRef = useRef<{ a: string; b: string } | null>(null);
+  const openRange = useStore((st) => st.openRange);
+  useEffect(() => {
+    const el = gridRef.current; if (!el) return;
+    let timer = 0, sx = 0, sy = 0, startDay = '';
+    const dayAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('[data-day]')?.dataset.day;
+    const set = (v: { a: string; b: string } | null) => { pickRef.current = v; setPick(v); };
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY; startDay = dayAt(sx, sy) ?? '';
+      if (!startDay) return;
+      timer = window.setTimeout(() => { set({ a: startDay, b: startDay }); navigator.vibrate?.(10); swipe.current = null; }, 400);
+    };
+    const move = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!pickRef.current) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 8) clearTimeout(timer); return; }
+      e.preventDefault();
+      const d = dayAt(t.clientX, t.clientY); if (d && d !== pickRef.current.b) set({ a: pickRef.current.a, b: d });
+    };
+    const end = (e: TouchEvent) => {
+      clearTimeout(timer);
+      const p = pickRef.current; if (!p) return;
+      e.preventDefault(); set(null); swipe.current = null;
+      openRange(p.a, p.b);
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end, { passive: false });
+    el.addEventListener('touchcancel', () => { clearTimeout(timer); set(null); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return () => { clearTimeout(timer); el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); };
+  }, [openRange]);
+  const inPick = (d: string) => !!pick && d >= (pick.a < pick.b ? pick.a : pick.b) && d <= (pick.a < pick.b ? pick.b : pick.a);
 
   return (
     <section className="sec" aria-label="캘린더"
       onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
       onTouchEnd={(e) => {
-        const st = swipe.current; swipe.current = null; if (!st) return;
+        const st = swipe.current; swipe.current = null; if (!st || pickRef.current) return;
         const t = e.changedTouches[0]; const dx = t.clientX - st.x, dy = t.clientY - st.y;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) setMonth(addMonths(month, dx < 0 ? 1 : -1));
       }}>
@@ -37,7 +72,7 @@ export function Calendar() {
         </div>
       </div>
       <div className="cal-wd">{WD.map((w, i) => <span key={w} className={i === 0 ? 'sun' : ''}>{w}</span>)}</div>
-      <div className="cal-grid">
+      <div className="cal-grid" ref={gridRef}>
         {grid.map((d) => {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;
@@ -48,7 +83,7 @@ export function Calendar() {
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
-            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}`} onClick={() => openDay(d)} aria-label={label}>
+            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
               {info.annivs[0] && info.bg === 'anniv' && (DAY_EMOJI[info.annivs[0].key] && info.annivs[0].kind === 'general' ? <span className="cap emo" aria-hidden="true">{DAY_EMOJI[info.annivs[0].key]}</span> : <span className="cap">{info.annivs[0].name}</span>)}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}

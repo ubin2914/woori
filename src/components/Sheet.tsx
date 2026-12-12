@@ -1,6 +1,19 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+/** Keep centred popups inside the visible area when the phone keyboard opens. */
+export function useKeyboardSafe() {
+  useEffect(() => {
+    const vv = window.visualViewport; if (!vv) return;
+    const fit = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty('--kb', `${kb}px`);
+    };
+    fit(); vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); document.documentElement.style.setProperty('--kb', '0px'); };
+  }, []);
+}
+
 export function Sheet({ title, onClose, children, full, aside, popup, center }: { title: ReactNode; onClose(): void; children: ReactNode; full?: boolean; aside?: ReactNode; popup?: boolean; center?: boolean }) {
   useEffect(() => {
     // a popup on top handles Escape itself; the sheet underneath waits
@@ -10,6 +23,7 @@ export function Sheet({ title, onClose, children, full, aside, popup, center }: 
     document.body.style.overflow = 'hidden';
     return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [onClose, popup]);
+  useKeyboardSafe();
   if (popup) return (
     <>
       <div className="scrim top" onClick={onClose} />

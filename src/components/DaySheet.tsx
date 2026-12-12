@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Ban, CalendarPlus, Heart, Lock } from 'lucide-react';
+import { Ban, CalendarPlus, Heart, Lock, Send, Trash2 } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { anniversariesBetween } from '../lib/anniversaries';
-import { dday, fmtShort, parts } from '../lib/date';
+import { addDays, dday, fmtShort, parts } from '../lib/date';
 import { dayInfo } from '../lib/dayKind';
-import { Sheet } from './Sheet';
+import { Sheet, useKeyboardSafe } from './Sheet';
 import { josa } from '../lib/josa';
 import { useAnnivInput, useToday } from './hooks';
 import { LetterWin } from './Letter';
@@ -39,7 +39,16 @@ export function DaySheet() {
     : info.unavailableBy.length ? (myOff && partnerOff ? '둘 다 못 만나는 날' : myOff ? '내가 못 만나는 날' : `${josa(pName, '이', '가')} 못 만나는 날`)
     : '';
 
+  // 못 만나: apply right away and go back to the calendar. Only a clash with a date asks first.
+  const offNow = async () => {
+    if (past) return s.showToast('지난 날은 바꿀 수 없어요');
+    if (myOff) { if (await s.setUnavailable(d, false)) { s.showToast('못 만나는 날을 해제했어요'); s.closeSheet(); } return; }
+    if (req) return setPop('off');
+    if (await s.setUnavailable(d, true)) s.closeSheet();
+  };
+
   if (letter) return <LetterWin req={letter} />;
+  if (s.rangeEnd) return <RangeWin a={d} b={s.rangeEnd} />;
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}</span></>} onClose={s.closeSheet} center>
@@ -48,7 +57,7 @@ export function DaySheet() {
       <div className="cards3">
         <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />데이트 요청</button>
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 off${myOff ? ' on' : ''}`} onClick={() => setPop('off')}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
+        <button className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
       <h4 className="day-h">일정</h4>
@@ -75,6 +84,7 @@ export function DaySheet() {
 }
 
 function Popup({ icon, tone, title, text, quote, extra, children, close }: { icon: React.ReactNode; tone: string; title: string; text?: string; quote?: 'pink' | 'blue'; extra?: React.ReactNode; children: React.ReactNode; close(): void }) {
+  useKeyboardSafe();
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
     addEventListener('keydown', k);
@@ -125,10 +135,10 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     </Popup>
   );
   return (
-    <Popup icon={<Heart />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지로 전해져요. 수락하면 달력이 연보라색으로 바뀌어요.`} close={close}
+    <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지를 보내요.\n수락하면 달력에 기록되어요.`} close={close}
       extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
-      <button className="btn" onClick={close}>취소</button>
-      <button className={`btn ${tone}`} disabled={s.busy} onClick={() => run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`)}>데이트 요청하기</button>
+      <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
+      <button className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`)} aria-label="보내기"><Send /></button>
     </Popup>
   );
 }
@@ -166,5 +176,43 @@ function OffPop({ d, past, myOff, close }: { d: string; past: boolean; myOff: bo
         done(await s.setUnavailable(d, true));
       }}>{conflict?.label ?? '못 만나로 표시'}</button>
     </Popup>
+  );
+}
+
+// several days picked by long-press and drag
+function RangeWin({ a, b }: { a: string; b: string }) {
+  const s = useStore();
+  const today = useToday();
+  const days: string[] = [];
+  for (let d = a; d <= b; d = addDays(d, 1)) days.push(d);
+  const me = memberById(s, s.meId);
+  const partner = s.members.find((x) => x.id !== s.meId)!;
+  const pName = partner.nickname || partner.name;
+  const future = days.filter((d) => d >= today);
+  const allOff = future.length > 0 && future.every((d) => s.unavailable.some((u) => u.userId === me.id && u.date === d));
+  const [, am, ad] = parts(a), [, bm, bd] = parts(b);
+  const title = am === bm ? `${am}월 ${ad}일 ~ ${bd}일` : `${am}월 ${ad}일 ~ ${bm}월 ${bd}일`;
+  const request = async () => {
+    const n = await s.requestDates(future);
+    s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
+    s.closeSheet();
+  };
+  const off = async () => {
+    const clash = future.filter((d) => s.requests.some((r) => r.date === d && (r.status === 'pending' || r.status === 'confirmed')));
+    const ds = future.filter((d) => !clash.includes(d));
+    if (!ds.length) return s.showToast('데이트가 잡힌 날은 하루씩 바꿔 주세요');
+    if (await s.setUnavailableMany(ds, !allOff)) {
+      if (clash.length) s.showToast('데이트가 잡힌 날은 빼고 적용했어요');
+      s.closeSheet();
+    }
+  };
+  return (
+    <Sheet title={<>{title}<span className="day-sub">{days.length}일 선택</span></>} onClose={s.closeSheet} center>
+      <div className="cards3">
+        <button className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />데이트 요청</button>
+        <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
+        <button className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
+      </div>
+    </Sheet>
   );
 }

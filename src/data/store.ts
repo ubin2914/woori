@@ -24,7 +24,7 @@ interface State {
   busy: boolean;
   // ui
   month: Ym;
-  selected: Ymd | null;
+  selected: Ymd | null; rangeEnd: Ymd | null;
   sheet: null | 'day' | 'event' | 'settings';
   editingId: string | null;
   toast: string | null;
@@ -33,7 +33,7 @@ type EventInput = Omit<CalEvent, 'id' | 'authorId' | 'version'> & { id?: string 
 interface Actions {
   init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
-  setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; closeSheet(): void;
+  setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[]): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
@@ -133,7 +133,7 @@ export const useStore = create<State & Actions>((set, get) => {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
     events: [], requests: [], unavailable: [], wishes: [], busy: false,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
-    month: ymOf(todaySeoul()), selected: null, sheet: null, editingId: null, toast: null,
+    month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
       if (DEMO) { set({ ...demoStore, phase: 'ready' }); return; }
@@ -176,8 +176,29 @@ export const useStore = create<State & Actions>((set, get) => {
 
     setMonth: (month) => { set({ month }); if (!DEMO && get().phase === 'ready') loadMonth().catch((e) => get().showToast(errText(e))); },
     goToday: () => get().setMonth(ymOf(todaySeoul())),
-    openDay: (d) => { if (ymOf(d) !== get().month) get().setMonth(ymOf(d)); set({ selected: d, sheet: 'day' }); },
-    closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null })),
+    openDay: (d) => { if (ymOf(d) !== get().month) get().setMonth(ymOf(d)); set({ selected: d, rangeEnd: null, sheet: 'day' }); },
+    openRange: (a, b) => { const [x, y] = a <= b ? [a, b] : [b, a]; set(x === y ? { selected: x, rangeEnd: null, sheet: 'day' } : { selected: x, rangeEnd: y, sheet: 'day' }); },
+    // several days at once: skip days that can't take a request, report how many were sent
+    async requestDates(ds) {
+      let n = 0;
+      for (const d of ds) {
+        const st = get();
+        if (d < todaySeoul() || st.unavailable.some((u) => u.date === d) || st.requests.some((r) => r.date === d && live(r))) continue;
+        if (DEMO) { await D((x) => { x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'pending', respondedBy: null, message: '', readAt: null }); })(); n++; continue; }
+        const r = await sb.rpc('request_date', { p_date: d });
+        if (!r.error) n++;
+      }
+      if (!DEMO) await loadRequests().catch(() => {});
+      return n;
+    },
+    setUnavailableMany: (ds, on) => DEMO ? act(D((x) => {
+      x.unavailable = x.unavailable.filter((u) => !(u.userId === x.meId && ds.includes(u.date)));
+      if (on) for (const d of ds) x.unavailable.push({ userId: x.meId, date: d });
+    })) : act(async () => {
+      if (on) { const r = await sb.from('unavailable_days').upsert(ds.map((date) => ({ user_id: get().meId, couple_id: get().coupleId, date })), { onConflict: 'user_id,date', ignoreDuplicates: true }); if (r.error) throw r.error; }
+      else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).in('date', ds));
+    }, loadUnavailable),
+    closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
     showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2800); },
