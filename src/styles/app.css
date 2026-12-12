@@ -609,3 +609,6 @@ html, body { touch-action: manipulation; }
 .rec-title { color: var(--date-ink); }
 .cell .cap.rec-cap { color: var(--date-ink); opacity: 1; }
 .dot.date { background: #E0BC4C; }
+/* confirmed date: the middle card turns forsythia and edits the date */
+.card3.date-card { background: var(--date-bg); color: var(--date-ink); box-shadow: var(--raised-s); }
+.card3.date-card:active { box-shadow: var(--pressed); }
