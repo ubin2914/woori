@@ -81,7 +81,7 @@ export function Calendar() {
       <div className="cal-wd">{WD.map((w, i) => <span key={w} className={i === 0 ? 'sun' : ''}>{w}</span>)}</div>
       <div className="cal-grid" ref={gridRef}>
         {pickCount > 1 && <span className="pick-count" aria-live="polite">{pickCount}일 선택</span>}
-        {grid.map((d) => {
+        {grid.map((d, i) => {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;
           const sel = sheet && selected === d;
@@ -92,7 +92,7 @@ export function Calendar() {
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
-            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
+            <button key={d} className={`cell bg-${info.bg}${i % 7 === 0 ? ' sun' : ''}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
               {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}

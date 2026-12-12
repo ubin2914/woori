@@ -1,7 +1,6 @@
 import { DEMO } from '../config';
 import { sb } from './supabase';
 
-const KEY = import.meta.env.VITE_VAPID_PUBLIC ?? '';
 
 export type PushState = 'on' | 'off' | 'blocked' | 'install' | 'unsupported';
 
@@ -24,6 +23,8 @@ function b64ToBytes(s: string) {
 /** Ask permission (must run from a tap), subscribe this device and save it for my account. */
 export async function enablePush(userId: string): Promise<PushState> {
   if (DEMO) return 'off';
+  const k = await sb.rpc('push_public_key');
+  const KEY = k.data as string | null;
   if (!KEY) throw new Error('push_not_configured');
   if (await Notification.requestPermission() !== 'granted') return Notification.permission === 'denied' ? 'blocked' : 'off';
   const reg = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });

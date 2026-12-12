@@ -13,11 +13,20 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 let SECRET = '';
 async function config() {
   if (SECRET) return SECRET;
-  const r = await db.rpc('push_config');
+  let r = await db.rpc('push_config');
   if (r.error) throw r.error;
-  const c = r.data as { push_secret: string; vapid_public: string; vapid_private: string };
-  webpush.setVapidDetails('mailto:noreply@example.com', c.vapid_public, c.vapid_private);
-  SECRET = c.push_secret;
+  let c = (r.data ?? {}) as { push_secret?: string; vapid_public?: string; vapid_private?: string };
+  if (!c.vapid_private) {
+    // first run: make the VAPID pair here so it never leaves Supabase
+    const k = webpush.generateVAPIDKeys();
+    const w = await db.rpc('push_store_vapid', { p_public: k.publicKey, p_private: k.privateKey });
+    if (w.error) throw w.error;
+    r = await db.rpc('push_config');
+    if (r.error) throw r.error;
+    c = r.data;
+  }
+  webpush.setVapidDetails('mailto:noreply@example.com', c.vapid_public!, c.vapid_private!);
+  SECRET = c.push_secret ?? '';
   return SECRET;
 }
 
@@ -125,6 +134,7 @@ function test(userId: string) {
 Deno.serve(async (req) => {
   try {
     const secret = await config();
+    if (req.method === 'GET') return Response.json({ ready: true }); // warm-up: makes sure keys exist, reveals nothing
     if (!secret || req.headers.get('x-push-secret') !== secret) return new Response('forbidden', { status: 403 });
     const b = await req.json();
     const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : await onRow(b.table, b.op, b.record, b.old_record);

@@ -567,3 +567,10 @@ html, body { touch-action: manipulation; }
 .letter-read .paper { flex: 1; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
 .letter-read .letter-acts { flex: none; }
 .letter-read .letter-acts .btn { font-size: 12px; white-space: nowrap; }
+
+/* Sunday numbers match the 일 header; painted cells keep their own ink */
+.cell.sun.bg-none .num { color: #9C4A68; }
+.cal-wd .sun { color: #9C4A68; }
+/* range pick: lighter than 못 만나, thin inner line instead of inset shadow */
+.cell.picking { background: #F4F5F7 !important; box-shadow: inset 0 0 0 1px #E0E2E7 !important; }
+.pick-count { background: #F4F5F7; box-shadow: inset 0 0 0 1px #E0E2E7; }
