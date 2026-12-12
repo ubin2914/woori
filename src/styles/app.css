@@ -594,3 +594,7 @@ html, body { touch-action: manipulation; }
 .cell.bg-date .num { color: var(--date-ink); }
 .sw.date { background: var(--date-bg); } .sw.wait { border-color: var(--date-line); }
 .cell.bg-anniv .num, .cell.bg-anniv .cap { font-weight: 800; }
+/* our anniversaries: lavender (user pick 2026-12-12) */
+.cell.bg-anniv { background: #E4DDF0; color: #5E4E8A; }
+.cell.bg-anniv .num, .cell.bg-anniv .cap { color: #5E4E8A; }
+.sw.anniv { background: #E4DDF0; }
