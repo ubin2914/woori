@@ -30,7 +30,7 @@ export function EventEditor() {
   return (
     <Sheet title={ex ? '일정 수정' : '일정 추가'} onClose={s.closeSheet} popup={!!s.selected}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <label className="field"><span>제목</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="무슨 일정인가요?" maxLength={60} autoFocus={!ex} /></label>
+        <label className="field"><span>제목</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="무슨 일정인가요?" maxLength={60} /></label>
         <div className="two">
           <label className="field"><span>시작</span><input className="input" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} /></label>
           <label className="field"><span>끝</span><input className="input" type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
