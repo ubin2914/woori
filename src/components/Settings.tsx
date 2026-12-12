@@ -20,15 +20,14 @@ function Person({ m, editable }: { m: Member; editable: boolean }) {
   const dirty = name !== m.name || nick !== m.nickname || (bday || null) !== m.birthday;
   return (
     <div className="person">
+      <span className="person-h">{editable ? '나' : (m.name || m.nickname || '상대')}</span>
       <label className={`avatar ${m.color}`} aria-label={editable ? '프로필 사진 바꾸기' : undefined}>
         {m.avatar ? <img src={m.avatar} alt="" /> : <span>{(m.nickname || m.name || '?').slice(0, 1)}</span>}
         {editable && <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) s.uploadAvatar(f).then((ok) => ok && s.showToast('사진을 바꿨어요')); }} />}
       </label>
       <div className="person-f">
-        <div className="two">
-          <label className="field"><span>이름</span><input className="input" value={name} disabled={!editable} onChange={(e) => setName(e.target.value)} maxLength={12} /></label>
-          <label className="field"><span>애칭</span><input className="input" value={nick} disabled={!editable} onChange={(e) => setNick(e.target.value)} maxLength={12} /></label>
-        </div>
+        <label className="field"><span>이름</span><input className="input" value={name} disabled={!editable} onChange={(e) => setName(e.target.value)} maxLength={12} /></label>
+        <label className="field"><span>애칭</span><input className="input" value={nick} disabled={!editable} onChange={(e) => setNick(e.target.value)} maxLength={12} /></label>
         <label className="field"><span>생일</span><input className="input" type="date" value={bday} disabled={!editable} onChange={(e) => setBday(e.target.value)} /></label>
         {editable && dirty && <button className="btn accent" disabled={s.busy} onClick={async () => { if (await s.updateMember({ name: name.trim(), nickname: nick.trim(), birthday: bday || null })) s.showToast('저장했어요'); }}>저장</button>}
       </div>
@@ -49,10 +48,12 @@ export function Settings() {
   return (
     <Sheet title="설정" onClose={s.closeSheet} full>
       <div className="set">
-        <h4>나</h4>
-        <Person key={me.id + me.name + me.nickname + me.birthday} m={me} editable />
-        <h4>{other.nickname || other.name}</h4>
-        <Person key={other.id + other.name + other.nickname + other.birthday} m={other} editable={false} />
+        <h4>우리 두 사람</h4>
+        <div className="people">
+          {[me, other].sort((a) => (a.color === 'blue' ? -1 : 1)).map((m) => (
+            <Person key={m.id + m.name + m.nickname + m.birthday} m={m} editable={m.id === me.id} />
+          ))}
+        </div>
         <p className="muted small">상대 정보는 상대가 직접 바꿀 수 있어요.</p>
 
         <h4>우리</h4>

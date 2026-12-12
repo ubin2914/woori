@@ -183,8 +183,11 @@ button.next:active { box-shadow: var(--pressed); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 2px; color: var(--strong); }
 .set-row.as-btn { width: 100%; border: 0; background: none; }
 .set-row.as-btn svg { width: 18px; stroke-width: 1.5; color: var(--text2); transition: transform var(--t); }
-.person { display: flex; gap: 16px; align-items: flex-start; }
-.person-f { flex: 1; display: grid; gap: 12px; }
+.people { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.person { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.person-h { font-size: 13px; color: var(--text2); }
+.person-f { width: 100%; display: grid; gap: 10px; }
+.person-f .input { min-width: 0; width: 100%; box-sizing: border-box; }
 .avatar { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; box-shadow: var(--raised); font-size: 22px; color: var(--strong); cursor: pointer; }
 .avatar.pink { background: var(--pink); } .avatar.blue { background: var(--blue); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
