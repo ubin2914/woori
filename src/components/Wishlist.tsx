@@ -17,7 +17,7 @@ export function Wishlist() {
     <section className="sec" id="wishlist" aria-label="위시리스트">
       <div className="sec-h"><h2 className="wish-title">{MONTH_EN[m - 1]} Wishlist</h2></div>
       <form className="wish-in" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="먹고 싶은 것, 가고 싶은 곳, 하고 싶은 일" maxLength={80} enterKeyHint="done" />
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="너랑 하고 싶은 것" maxLength={80} enterKeyHint="done" />
         <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
       </form>
       {items.length === 0 ? <p className="muted small">이달의 위시가 아직 없어요</p> : (
