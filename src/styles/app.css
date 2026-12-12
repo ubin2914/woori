@@ -585,3 +585,5 @@ html, body { touch-action: manipulation; }
 .sheet-env { border: 0; background: none; padding: 0 0 0 6px; vertical-align: middle; cursor: pointer; line-height: 0; }
 .sheet-env .mini-env { width: 18px; }
 .letter-acts.one { grid-template-columns: 1fr; }
+/* partner's event: title only, no detail page */
+.ev.ev-other:disabled { opacity: 1; color: inherit; cursor: default; }

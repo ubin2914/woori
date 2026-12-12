@@ -73,7 +73,7 @@ export function DaySheet() {
           {info.events.map((e) => {
             const a = memberById(s, e.authorId);
             return (
-              <li key={e.id}><button className="ev" onClick={() => s.openEvent(e.id)}>
+              <li key={e.id}><button className={`ev${e.authorId === me.id ? '' : ' ev-other'}`} disabled={e.authorId !== me.id} onClick={() => e.authorId === me.id && s.openEvent(e.id)}>
                 <i className={`dot ${a.color}`} />
                 <span className="ev-t"><b>{e.title}</b></span>
                 {e.visibility === 'private' && <Lock className="ev-lock" aria-label="나만 보기" />}
