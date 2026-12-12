@@ -85,14 +85,15 @@ export function Calendar() {
           const out = ymOf(d) !== month;
           const sel = sheet && selected === d;
           const incoming = info.request?.status === 'pending' && info.request.requesterId !== s.meId;
+          const ours = info.annivs.find((a) => a.kind !== 'general'), special = info.annivs.find((a) => a.kind === 'general');
           const label = [
             d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? '데이트 응답 대기' : '',
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
-            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
+            <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
-              {info.annivs[0] && info.bg === 'anniv' && (info.annivs[0].kind !== 'hundred' && info.annivs[0].kind !== 'year' && annivIcon(info.annivs[0]) ? <img className="cap-ico" src={annivIcon(info.annivs[0])} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : <span className="cap">{info.annivs[0].name}</span>)}
+              {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
               {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
@@ -102,7 +103,7 @@ export function Calendar() {
       </div>
       </div>
       <div className="legend small">
-        <span><i className="sw date" />데이트</span><span><i className="sw anniv" />기념일</span><span><i className="sw wait" />보낸 요청</span><span><MiniEnvelope color={s.members.find((m) => m.id !== s.meId)?.color ?? 'blue'} />받은 편지</span><span><i className="sw off" />못 만나</span>
+        {[...s.members].sort((a) => (a.id === s.meId ? -1 : 1)).map((m) => <span key={m.id}><i className={`dot ${m.color}`} />{m.nickname || m.name} 일정</span>)}<span><i className="sw date" />데이트</span><span><i className="sw wait" />수락 대기</span><span><i className="sw anniv" />우리 기념일</span><span><i className="sw off" />못 만나</span>
       </div>
     </section>
   );

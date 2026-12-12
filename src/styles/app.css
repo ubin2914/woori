@@ -521,3 +521,16 @@ html, body { touch-action: manipulation; }
 /* depth-2 popups share the depth-1 window width */
 .win { left: var(--win-side); right: var(--win-side); max-width: 480px; }
 .modal.pop, .modal.pop2 { width: var(--win-w); }
+
+/* cell rules v2: events = dots only; pending (sent or received) = pink dashed border; confirmed = pink; our anniversaries = blue, bold */
+.cell.bg-pink, .cell.bg-blue { background: var(--board); }
+.cell .dot.pink { background: #F4A9C2; } .cell .dot.blue { background: #86C6E6; }
+.cell.wait { border: 1.5px dashed #E7A3BC; }
+.cell.bg-date { background: #FCD4E2; color: #9C4A68; }
+.cell.bg-date .num { color: #9C4A68; }
+.cell-heart { color: #9C4A68; }
+.cell.bg-anniv { background: #B0DEF4; color: #3A6A86; }
+.cell.bg-anniv .num, .cell.bg-anniv .cap { color: #3A6A86; font-weight: 700; opacity: 1; }
+.cal-board .cell.bg-date, .cal-board .cell.bg-anniv { box-shadow: none; }
+.sw.date { background: #FCD4E2; } .sw.anniv { background: #B0DEF4; } .sw.wait { border-color: #E7A3BC; }
+.legend .dot { width: 6px; height: 6px; }
