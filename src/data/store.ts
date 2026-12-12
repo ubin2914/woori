@@ -36,7 +36,7 @@ interface Actions {
   init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
-  openEvent(id: string | null): void; openSettings(): void; openInbox(): void; openLink(url: string): void; showToast(t: string): void;
+  openEvent(id: string | null): void; openSettings(): void; openInbox(): void; openInboxItem(n: InboxItem): void; openLink(url: string): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
@@ -229,14 +229,15 @@ export const useStore = create<State & Actions>((set, get) => {
     closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
-    // opening the list marks everything read
-    openInbox: () => {
-      set({ sheet: 'inbox' });
-      const unread = get().inbox.filter((n) => !n.readAt);
-      if (!unread.length) return;
-      const at = new Date().toISOString();
-      setTimeout(() => set({ inbox: get().inbox.map((n) => (n.readAt ? n : { ...n, readAt: at })) }), 1200);
-      if (!DEMO) sb.from('inbox').update({ read_at: at }).in('id', unread.map((n) => n.id)).then(() => {});
+    openInbox: () => set({ sheet: 'inbox' }),
+    // each notification keeps its red dot until it is opened
+    openInboxItem: (n) => {
+      if (!n.readAt) {
+        const at = new Date().toISOString();
+        set({ inbox: get().inbox.map((x) => (x.id === n.id ? { ...x, readAt: at } : x)) });
+        if (!DEMO) sb.from('inbox').update({ read_at: at }).eq('id', n.id).then(() => {});
+      }
+      get().openLink(n.url);
     },
     openLink: (url) => {
       const q = new URLSearchParams(url.split('?')[1] ?? '');
