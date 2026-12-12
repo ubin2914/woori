@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { annivColor } from '../lib/annivIcons';
 import { haptic, hapticTrigger } from '../lib/haptics';
 import { createPortal } from 'react-dom';
@@ -82,20 +82,13 @@ export function DaySheet() {
       <h4 className="day-h">일정</h4>
       {info.events.length === 0 && !record?.memo && !words.length ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
         <ul className="rows ev-list">
-          {record?.memo && (
+          {(record?.memo || words.length > 0) && (
             <li><button className="ev ev-record" onClick={() => setPop('date')}>
               <i className="dot date" />
-              <span className="ev-t"><b>{record.memo}</b></span>
-              <span className="muted small">데이트 메모</span>
+              <span className="ev-t"><b>{record!.memo || record!.title || '데이트'}</b></span>
+              {words.length > 0 ? <span className="word-count"><MessageCircle />{words.length}</span> : <span className="muted small">데이트 메모</span>}
             </button></li>
           )}
-          {words.map((w) => (
-            <li key={w.id}><button className="ev ev-word" onClick={() => setPop('date')}>
-              <i className={`dot ${memberById(s, w.authorId).color}`} />
-              <span className="ev-t"><b>{w.text}</b></span>
-              <span className="muted small">{w.authorId === me.id ? '내 한마디' : '한마디'}</span>
-            </button></li>
-          ))}
           {info.events.map((e) => {
             const a = memberById(s, e.authorId);
             return (
@@ -318,19 +311,24 @@ function Words({ req }: { req: DateRequest }) {
   const s = useStore();
   const [t, setT] = useState('');
   const list = s.words.filter((w) => w.ref === (req.batch ?? req.id));
-  const send = async () => { if (!t.trim()) return; haptic(); if (await s.addWord(req.id, t)) setT(''); };
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [list.length]);
+  const send = async () => { const v = t; if (!v.trim()) return; setT(''); if (!(await s.addWord(req.id, v))) setT(v); };
+  // chat style: mine on the right, theirs on the left; only the colour says who wrote it
   return (
     <div className="words">
-      {list.map((w) => { const a = memberById(s, w.authorId); return (
-        <div key={w.id} className="word">
-          <i className={`dot ${a.color}`} />
-          <p><b>{w.authorId === s.meId ? '나' : a.nickname || a.name}</b> {w.text}</p>
-          {w.authorId === s.meId && <button type="button" className="word-x" onClick={() => s.deleteWord(w.id)} aria-label="한마디 지우기"><X /></button>}
-        </div>
-      ); })}
-      <div className="word-in">
-        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder="한마디 남기기" maxLength={200} aria-label="한마디" />
-        <button type="button" className="btn icon-only yel" disabled={s.busy || !t.trim()} onClick={send} aria-label="한마디 보내기"><Send /></button>
+      {list.length > 0 && <div className="chat">
+        {list.map((w) => { const mine = w.authorId === s.meId; return (
+          <div key={w.id} className={`bub-row${mine ? ' mine' : ''}`}>
+            <span className={`bub ${memberById(s, w.authorId).color}`}>{w.text}</span>
+            {mine && <button type="button" className="word-x" onClick={() => s.deleteWord(w.id)} aria-label="한마디 지우기"><X /></button>}
+          </div>
+        ); })}
+        <div ref={end} />
+      </div>}
+      <div className="chat-in">
+        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder="한마디" maxLength={200} enterKeyHint="send" aria-label="한마디" />
+        {t.trim() && <button type="button" className="chat-send" onClick={send} aria-label="보내기"><Send /></button>}
       </div>
     </div>
   );

@@ -24,15 +24,11 @@ export function Hero() {
   const today = useToday();
   const start = useStore((s) => s.couple.startedOn);
   const n = dayCount(start, today);
-  // next confirmed date, as a short line under the number; blank when none (line height kept)
-  const next = useStore((s) => s.requests.filter((r) => r.status === 'confirmed' && r.date >= today).map((r) => r.date).sort()[0]);
-  const gap = next ? Math.round((Date.parse(next) - Date.parse(today)) / 864e5) : -1;
-  const line = gap === 0 ? '오늘 우리 데이트가 있어요' : gap === 1 ? '내일 우리 데이트가 있어요' : gap > 1 ? `${gap}일 뒤 우리 데이트가 있어요` : '\u00a0';
   return (
     <section className="hero" aria-label="함께한 날">
       <p className="hero-k">우리가 함께한 날</p>
       <h1 className="hero-n">{n > 0 ? `D+${n.toLocaleString()}` : dday(today, start)}</h1>
-      <p className="hero-s">{line}</p>
+      
     </section>
   );
 }
