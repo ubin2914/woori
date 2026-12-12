@@ -63,7 +63,7 @@ export function DaySheet() {
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{past ? '데이트 기록' : req?.status === 'confirmed' ? '데이트 취소' : '데이트 요청'}</button>
+        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{past ? '데이트 기록' : req?.status === 'confirmed' || (req?.status === 'pending' && req.requesterId === me.id) ? '데이트 취소' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
@@ -132,7 +132,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   if (!past && req?.status === 'pending' && req.requesterId === me.id) return (
     <Popup icon={<Heart />} tone={tone} title="응답을 기다리는 중" text={`${josa(pName, '이', '가')} 아직 답하지 않았어요.`} close={close}>
       <button className="btn" onClick={close}>닫기</button>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '요청을 취소했어요')}>요청 취소</button>
+      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '데이트 요청을 취소했어요')}>데이트 취소</button>
     </Popup>
   );
   const why = info.unavailableBy.length ? `못 만나는 날로 표시돼 있어서 ${past ? '기록' : '요청'}할 수 없어요.` : '';

@@ -59,8 +59,10 @@ async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   let n = 0;
   for (const s of subs) {
     try {
-      // two lines at most: the message as the title, one detail line under it (the phone shows the app name itself)
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 86400, urgency: 'normal' });
+      // iPhone always adds its own "from 우리" line, which a web app cannot remove. So everything goes on one title line
+      // (detail joined with " · ", the phone cuts it if long) and the body stays empty: two lines in total.
+      const one = { ...msg, title: msg.body ? `${msg.title} · ${msg.body}` : msg.title, body: '' };
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(one), { TTL: 86400, urgency: 'normal' });
       n++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -90,7 +92,7 @@ async function onRow(table: string, op: string, row: any, old: any) {
     const plus = more ? ` 외 ${more}일` : '';
     if (op === 'INSERT' && row.status === 'pending') {
       const to = ms.find((m) => m.user_id !== row.requester_id); if (!to) return 0;
-      return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)}${plus} · 편지를 열어 보세요`, url, tag: `req-${row.id}` });
+      return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)}${plus}`, url, tag: `req-${row.id}` });
     }
     if (op === 'UPDATE' && old?.status === 'pending' && (row.status === 'confirmed' || row.status === 'declined')) {
       return row.status === 'confirmed'
