@@ -548,3 +548,7 @@ html, body { touch-action: manipulation; }
 .mini-env { width: 20px; height: auto; display: inline-block; }
 .cell-letter.unread::after { display: none; }
 .legend .mini-env { width: 16px; vertical-align: -3px; }
+
+/* every popup window sits on the same light board colour as the calendar; dim scrim unchanged */
+:root { --pop-bg: var(--board); }
+.win, .modal, .modal.pop, .modal.pop2, .sheet { background: var(--pop-bg); }
