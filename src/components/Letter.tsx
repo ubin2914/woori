@@ -3,7 +3,7 @@ import { haptic, hapticTrigger } from '../lib/haptics';
 import { X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DateRequest, Member } from '../data/types';
-import { fmtDate, fmtShort } from '../lib/date';
+import { fmtDate, fmtShort, parts } from '../lib/date';
 
 const HEART = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
 
@@ -35,6 +35,11 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
   const from = memberById(s, req.requesterId);
   const me = memberById(s, s.meId);
   const fromName = from.nickname || from.name;
+  // several days sent together read as one letter
+  const days = req.batch ? s.requests.filter((r) => r.batch === req.batch && r.status === req.status).map((r) => r.date).sort() : [];
+  const all = days.length ? days : [req.date];
+  const more = all.length > 1 ? ` 외 ${all.length - 1}일` : '';
+  const dayList = all.map((d, i) => { const [, m, dd] = parts(d); return i && parts(all[i - 1])[1] === m ? `${dd}일` : `${m}월 ${dd}일`; }).join(' · ');
   const [reading, setReading] = useState(false);
   const close = s.closeSheet;
   useEscape(close);
@@ -53,7 +58,7 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
       {!reading ? (
         <div key="env" className="win letter-win" role="dialog" aria-modal="true" aria-label="데이트 요청 편지">
           <div className="win-h">
-            <span className="win-date">{fmtShort(req.date)}</span>
+            <span className="win-date">{fmtShort(all[0])}{more}</span>
             <button className="x-btn" onClick={close} aria-label="닫기"><X /></button>
           </div>
           <h3 className="letter-t">{fromName}에게 데이트 요청이 왔어요!</h3>
@@ -63,8 +68,8 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
       ) : (
         <div key="paper" className="win letter-read" role="dialog" aria-modal="true" aria-label="편지">
           <article className={`paper paper-${from.color}`}>
-            <div className="paper-h"><span>{fmtDate(req.date)}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="#E5484D" stroke="#E5484D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg></div>
-            <h2>이날 우리 만날까?</h2>
+            <div className="paper-h"><span>{all.length > 1 ? dayList : fmtDate(req.date)}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="#E5484D" stroke="#E5484D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg></div>
+            <h2>{all.length > 1 ? '이 날들 우리 만날까?' : '이날 우리 만날까?'}</h2>
             <p className="body">{req.message || '이날 같이 보내고 싶어.'}</p>
             <p className="from">From. {fromName}</p>
           </article>

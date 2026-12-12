@@ -50,7 +50,7 @@ export const live = (r: DateRequest) => r.status === 'pending' || r.status === '
 // ── row mapping ──
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: r.title, memo: r.memo, visibility: r.visibility, allDay: r.all_day, startDate: r.start_date, endDate: r.end_date, startTime: r.start_time?.slice(0, 5) ?? null, endTime: r.end_time?.slice(0, 5) ?? null, version: r.version });
-const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null });
+const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
@@ -180,16 +180,19 @@ export const useStore = create<State & Actions>((set, get) => {
     openRange: (a, b) => { const [x, y] = a <= b ? [a, b] : [b, a]; set(x === y ? { selected: x, rangeEnd: null, sheet: 'day' } : { selected: x, rangeEnd: y, sheet: 'day' }); },
     // several days at once: skip days that can't take a request, report how many were sent
     async requestDates(ds) {
-      let n = 0;
-      for (const d of ds) {
-        const st = get();
-        if (d < todaySeoul() || st.unavailable.some((u) => u.date === d) || st.requests.some((r) => r.date === d && live(r))) continue;
-        if (DEMO) { await D((x) => { x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'pending', respondedBy: null, message: '', readAt: null }); })(); n++; continue; }
-        const r = await sb.rpc('request_date', { p_date: d });
-        if (!r.error) n++;
+      // one letter for all of them: the server ties the days together with one batch id
+      const st = get();
+      const ok_ = ds.filter((d) => !(d < todaySeoul() || st.unavailable.some((u) => u.date === d) || st.requests.some((r) => r.date === d && live(r))));
+      if (!ok_.length) return 0;
+      if (DEMO) {
+        const batch = demoId();
+        await D((x) => { for (const d of ok_) x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'pending', respondedBy: null, message: '', readAt: null, batch }); })();
+        return ok_.length;
       }
-      if (!DEMO) await loadRequests().catch(() => {});
-      return n;
+      const r = await sb.rpc('request_dates', { p_dates: ok_ });
+      if (r.error) { get().showToast(errText(r.error)); return 0; }
+      await loadRequests().catch(() => {});
+      return (r.data as number) ?? 0;
     },
     setUnavailableMany: (ds, on) => DEMO ? act(D((x) => {
       x.unavailable = x.unavailable.filter((u) => !(u.userId === x.meId && ds.includes(u.date)));
@@ -248,10 +251,11 @@ export const useStore = create<State & Actions>((set, get) => {
     },
     async readLetter(id) {
       const now = new Date().toISOString();
-      set((st) => ({ requests: st.requests.map((r) => (r.id === id && !r.readAt ? { ...r, readAt: now } : r)) }));
+      const b = get().requests.find((r) => r.id === id)?.batch;
+      set((st) => ({ requests: st.requests.map((r) => ((r.id === id || (b && r.batch === b)) && !r.readAt ? { ...r, readAt: now } : r)) }));
       if (!DEMO) await sb.rpc('read_letter', { p_id: id }); // reading never changes the status
     },
-    respond: (id, accept) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: d.meId } : r)); }))
+    respond: (id, accept) => DEMO ? act(D((d) => { const b = d.requests.find((r) => r.id === id)?.batch; d.requests = d.requests.map((r) => ((r.id === id || (b && r.batch === b)) && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: d.meId } : r)); }))
       : act(async () => { ok(await sb.rpc('respond_date', { p_id: id, p_accept: accept })); }, loadRequests),
     cancelRequest: (id) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && live(r) ? { ...r, status: 'cancelled' } : r)); }))
       : act(async () => { ok(await sb.rpc('cancel_date', { p_id: id })); }, loadRequests),

@@ -84,14 +84,18 @@ async function onRow(table: string, op: string, row: any, old: any) {
     const ms = await membersOf(row.couple_id);
     const by = (id: string) => ms.find((m) => m.user_id === id);
     const url = `${APP}?date=${row.date}`;
+    // several days sent at once arrive as one letter: "12월 22일 (화) 외 2일"
+    let more = 0;
+    if (row.batch) { const r = await db.from('date_requests').select('id').eq('batch', row.batch).eq('status', row.status); more = Math.max(0, (r.data?.length ?? 1) - 1); }
+    const plus = more ? ` 외 ${more}일` : '';
     if (op === 'INSERT' && row.status === 'pending') {
       const to = ms.find((m) => m.user_id !== row.requester_id); if (!to) return 0;
-      return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)} · 편지를 열어 보세요`, url, tag: `req-${row.id}` });
+      return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)}${plus} · 편지를 열어 보세요`, url, tag: `req-${row.id}` });
     }
     if (op === 'UPDATE' && old?.status === 'pending' && (row.status === 'confirmed' || row.status === 'declined')) {
       return row.status === 'confirmed'
-        ? sendTo(row.requester_id, 'date_on', { title: '나도 보고 싶어', body: `${md(row.date)} 데이트 확정`, url, tag: `req-${row.id}` })
-        : sendTo(row.requester_id, 'date_on', { title: '다른 날 만날까?🥺', body: `${md(row.date)} 요청`, url, tag: `req-${row.id}` });
+        ? sendTo(row.requester_id, 'date_on', { title: '나도 보고 싶어', body: `${md(row.date)}${plus} 데이트 확정`, url, tag: `req-${row.id}` })
+        : sendTo(row.requester_id, 'date_on', { title: '다른 날 만날까?🥺', body: `${md(row.date)}${plus} 요청`, url, tag: `req-${row.id}` });
     }
     return 0;
   }

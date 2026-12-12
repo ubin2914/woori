@@ -22,9 +22,12 @@ export function EventEditor() {
   const [warn, setWarn] = useState(false);
   const myColor = s.members.find((m) => m.id === s.meId)?.color ?? 'pink';
   const mine = !ex || ex.authorId === s.meId;
+  const author = ex ? s.members.find((m) => m.id === ex.authorId) : undefined;
+  const authorName = author ? author.nickname || author.name : '';
   const err = !title.trim() ? '제목을 적어 주세요' : end < start ? '끝나는 날이 시작보다 빨라요' : '';
 
   const save = async () => {
+    if (!mine) return; // only the author changes an event (also enforced by RLS)
     if (!title.trim()) { haptic(2); setWarn(true); setTimeout(() => setWarn(false), 400); return; }
     if (err) return s.showToast(err);
     const done = await s.saveEvent({ id: ex?.id, title: title.trim(), memo, visibility: vis, allDay, startDate: start, endDate: end, startTime: allDay ? null : st, endTime: allDay || !et ? null : et });
@@ -32,8 +35,9 @@ export function EventEditor() {
   };
 
   return (
-    <Sheet title={ex ? '일정 수정' : '일정 추가'} onClose={s.closeSheet} popup={!!s.selected}>
+    <Sheet title={!mine ? '일정' : ex ? '일정 수정' : '일정 추가'} onClose={s.closeSheet} popup={!!s.selected}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <fieldset className="ev-fs" disabled={!mine}>
         <label className="field"><span>제목</span><input className={`input${warn ? ' warn' : ''}`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="무슨 일정인가요?" maxLength={60} aria-invalid={warn || undefined} /></label>
         <div className="two">
           <label className="field"><span>시작</span><input className="input" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} /></label>
@@ -46,7 +50,9 @@ export function EventEditor() {
             <button type="button" className="toggle" role="switch" aria-checked={vis === 'shared'} aria-label="함께 보기" disabled={!mine} onClick={() => setVis(vis === 'shared' ? 'private' : 'shared')} />
           </label>
         </div>
-        <button ref={hapticTrigger} className={`btn block ${title.trim() ? `me-${myColor}` : 'save-off'}`} type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
+        </fieldset>
+        {!mine ? <p className="muted small ev-ro">{authorName ? `${authorName}의 일정이라 볼 수만 있어요` : '볼 수만 있는 일정이에요'}</p> :
+        <button ref={hapticTrigger} className={`btn block ${title.trim() ? `me-${myColor}` : 'save-off'}`} type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>}
         {ex && ex.authorId === s.meId && <button type="button" className="btn ghost block" onClick={() => setDel(true)}>일정 삭제</button>}
       </form>
       {del && <Confirm text="이 일정을 삭제할까요?" actions={[{ label: '삭제', tone: 'pinkt', onClick: async () => { setDel(false); if (await s.deleteEvent(ex!.id)) s.closeSheet(); } }]} onClose={() => setDel(false)} />}

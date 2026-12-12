@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { haptic } from '../lib/haptics';
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { MiniEnvelope } from './Letter';
 import { anniversariesBetween } from '../lib/anniversaries';
@@ -85,7 +85,10 @@ export function Calendar() {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;
           const sel = sheet && selected === d;
-          const incoming = info.request?.status === 'pending' && info.request.requesterId !== s.meId;
+          const rq = info.request;
+          const incoming = rq?.status === 'pending' && rq.requesterId !== s.meId;
+          // several days in one letter: the envelope sits on the first day only, the dashed outline stays on every day
+          const firstOfBatch = !rq?.batch || !s.requests.some((r) => r.batch === rq.batch && r.status === rq.status && r.date < rq.date);
           const ours = info.annivs.find((a) => a.kind !== 'general'), special = info.annivs.find((a) => a.kind === 'general');
           const label = [
             d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? '데이트 응답 대기' : '',
@@ -95,8 +98,7 @@ export function Calendar() {
             <button key={d} className={`cell bg-${info.bg}${i % 7 === 0 ? ' sun' : ''}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
               {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
-              {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
-              {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
+              {incoming && firstOfBatch && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>
           );

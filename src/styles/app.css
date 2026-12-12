@@ -506,7 +506,7 @@ html, body { touch-action: manipulation; }
 
 /* common tokens: calendar board, popup width, warning line */
 :root {
-  --board: #F8F9FA; --board-today: #EEF0F3; --board-shadow: 0 1px 3px rgba(160,165,178,.18);
+  --board: #F8F9FA; --board-today: #EEF0F3; --board-shadow: 0 0 0 1px rgba(160,165,178,.16), -1px -1px 2px rgba(255,255,255,.8), 1px 2px 5px rgba(160,165,178,.32);
   --win-side: 26px; --win-w: min(480px, calc(100vw - 2 * var(--win-side)));
   --warn-line: rgba(229,72,77,.45);
 }
@@ -574,3 +574,11 @@ html, body { touch-action: manipulation; }
 /* range pick: lighter than 못 만나, thin inner line instead of inset shadow */
 .cell.picking { background: #F4F5F7 !important; box-shadow: inset 0 0 0 1px #E0E2E7 !important; }
 .pick-count { background: #F4F5F7; box-shadow: inset 0 0 0 1px #E0E2E7; }
+
+/* someone else's event: view only */
+.ev-fs { border: 0; margin: 0; padding: 0; min-width: 0; display: contents; }
+.ev-fs:disabled .input { opacity: 1; color: var(--text); -webkit-text-fill-color: var(--text); }
+.ev-ro { text-align: center; margin: 4px 0 0; }
+/* today: soft grey outline */
+.cal-board .cell.today { box-shadow: inset 0 0 0 1px #D3D6DC; }
+.cal-board .cell.today.bg-none { box-shadow: inset 0 0 0 1px #D3D6DC; }
