@@ -61,7 +61,7 @@ export function Calendar() {
   const pickCount = pick ? Math.round((Date.parse(hi) - Date.parse(lo)) / 864e5) + 1 : 0;
 
   return (
-    <section className="sec" aria-label="캘린더"
+    <section className="sec cal-sec" aria-label="캘린더"
       onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
       onTouchEnd={(e) => {
         const st = swipe.current; swipe.current = null; if (!st || pickRef.current) return;
@@ -76,6 +76,7 @@ export function Calendar() {
           <button className="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label="다음 달"><ChevronRight /></button>
         </div>
       </div>
+      <div className="cal-board">
       <div className="cal-wd">{WD.map((w, i) => <span key={w} className={i === 0 ? 'sun' : ''}>{w}</span>)}</div>
       <div className="cal-grid" ref={gridRef}>
         {pickCount > 1 && <span className="pick-count" aria-live="polite">{pickCount}일 선택</span>}
@@ -98,6 +99,7 @@ export function Calendar() {
             </button>
           );
         })}
+      </div>
       </div>
       <div className="legend small">
         <span><i className="sw date" />데이트</span><span><i className="sw anniv" />기념일</span><span><i className="sw wait" />보낸 요청</span><span><MiniEnvelope color={s.members.find((m) => m.id !== s.meId)?.color ?? 'blue'} />받은 편지</span><span><i className="sw off" />못 만나</span>

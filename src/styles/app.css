@@ -472,8 +472,8 @@ html, body { touch-action: manipulation; }
 .pop-ic.me-blue .heart-fill { fill: #8CCBEA; stroke: none; }
 .modal.pop { width: min(360px, calc(100vw - 56px)); }
 .btn.save-off { color: var(--text2); }
-.input.warn { box-shadow: inset 0 0 0 1.5px #E5484D; animation: shake .3s ease-in-out; }
-@keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+.input.warn { box-shadow: inset 0 0 0 1px var(--warn-line); animation: shake .25s ease-in-out; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25%,75% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
 
 /* anniversary SVG stickers under the date number: own colour, no background/border/shadow */
 .cell .cap-ico { width: 20px; height: 20px; display: block; margin-top: 2px; flex: none; background: none; border: 0; box-shadow: none; filter: none; pointer-events: none; }
@@ -503,3 +503,21 @@ html, body { touch-action: manipulation; }
 .cell.picking { background: #E3E4E8 !important; box-shadow: inset 1px 1px 2px rgba(160,165,178,.22) !important; border-color: transparent; }
 .cal-grid { position: relative; }
 .pick-count { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 3px 10px; border-radius: 999px; background: #EBECEF; box-shadow: var(--raised); font-size: 12px; color: #656975; pointer-events: none; white-space: nowrap; animation: fade 200ms ease-out; }
+
+/* common tokens: calendar board, popup width, warning line */
+:root {
+  --board: #F8F9FA; --board-today: #EEF0F3; --board-shadow: 0 1px 3px rgba(160,165,178,.18);
+  --win-side: 26px; --win-w: min(480px, calc(100vw - 2 * var(--win-side)));
+  --warn-line: rgba(229,72,77,.45);
+}
+/* calendar on a lighter board so it stands apart from the page */
+.app .cal-sec { margin-left: -8px; margin-right: -8px; }
+.cal-board { background: var(--board); border-radius: 20px; padding: 12px 8px 10px; box-shadow: var(--board-shadow); }
+.cal-board .cal-wd { margin-top: 0; }
+.cal-board .cal-grid { gap: 5px; }
+.cal-board .cell.bg-none { background: var(--board); box-shadow: none; }
+.cal-board .cell.today.bg-none { background: var(--board-today); box-shadow: inset 1px 1px 2px rgba(160,165,178,.22); }
+.cal-sec .cal-h, .cal-sec .legend { padding-left: 8px; padding-right: 8px; }
+/* depth-2 popups share the depth-1 window width */
+.win { left: var(--win-side); right: var(--win-side); max-width: 480px; }
+.modal.pop, .modal.pop2 { width: var(--win-w); }
