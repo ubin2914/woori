@@ -445,3 +445,7 @@ html:has(.pg1) { scroll-snap-type: y mandatory; }
 .pg1 > .sec { margin-top: 0; }
 .pg2 { min-height: 100svh; padding: calc(28px + var(--safe-t)) 0 calc(40px + var(--safe-b)); }
 .pg2 > .sec:first-child { margin-top: 0; }
+/* bigger calendar: cells grow up to 66px, labels wrap instead of clipping */
+.cell { height: clamp(46px, calc((100svh - 410px) / 6), 66px); padding: 6px 2px 0; justify-content: flex-start; }
+.cell .cap { font-size: 10px; line-height: 1.15; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 360px) { .cell .cap { display: -webkit-box; font-size: 9px; } }
