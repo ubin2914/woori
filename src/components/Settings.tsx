@@ -128,11 +128,15 @@ export function Settings() {
           {[['start', '처음 사귄 날'], ['hundred', '100일 단위'], ['year', '주년'], ['birthday', '생일']].map(([k, l]) => <label key={k} className="tg-row"><span>{l}</span><Toggle on={isShown(prefs, k)} set={(v) => setPref(k, v)} label={l} /></label>)}
           <Line />
           <div className="tg-row">
-            <button type="button" className="fold" onClick={() => setOpenDays(!openDays)} aria-expanded={openDays}><span>특별한 날</span><ChevronDown style={{ transform: openDays ? 'rotate(180deg)' : undefined }} /></button>
+            <button type="button" className="fold" onClick={() => setOpenDays(!openDays)} aria-expanded={openDays}><span>특별한 날 <small className="muted">· {GENERAL_DAYS.filter((g) => isShown(prefs, g.key)).length}개 켜짐</small></span><ChevronDown style={{ transform: openDays ? 'rotate(180deg)' : undefined }} /></button>
             <Toggle on={GENERAL_DAYS.some((g) => isShown(prefs, g.key))} set={(v) => s.updateCouple({ annivPrefs: { ...prefs, ...Object.fromEntries(GENERAL_DAYS.map((g) => [g.key, v])) } })} label="특별한 날 모두" />
           </div>
-          {openDays && <div className="days-scroll">
-            {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span><img className="set-ico" src={annivIcon({ key: g.key, kind: 'general' })} alt="" aria-hidden="true" width={16} height={16} />{g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
+          {openDays && <div className="days-scroll day-grid">
+            {GENERAL_DAYS.map((g) => { const on = isShown(prefs, g.key); return (
+              <button key={g.key} type="button" className={`day-card${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setPref(g.key, !on)} aria-label={`${g.name} ${Number(g.md.slice(0, 2))}월 ${Number(g.md.slice(3))}일`}>
+                <span>{g.name}</span><img src={annivIcon({ key: g.key, kind: 'general' })} alt="" aria-hidden="true" width={20} height={20} />
+              </button>
+            ); })}
           </div>}
         </Sheet>
       )}

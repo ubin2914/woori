@@ -478,3 +478,11 @@ html, body { touch-action: manipulation; }
 /* anniversary SVG stickers under the date number: own colour, no background/border/shadow */
 .cell .cap-ico { width: 20px; height: 20px; display: block; margin-top: 2px; flex: none; background: none; border: 0; box-shadow: none; filter: none; pointer-events: none; }
 .set-ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+
+/* special days as a 4-column card grid: raised = on, flat grey = off */
+.days-scroll.day-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 2px 4px; max-height: 260px; }
+.day-card { height: 64px; border-radius: 12px; border: 0; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #E3E4E8; box-shadow: none; color: #A9ACB5; font: inherit; font-size: 11px; white-space: nowrap; transition: background .2s, box-shadow .2s, color .2s; }
+.day-card span { max-width: 100%; overflow: hidden; text-overflow: clip; letter-spacing: -.02em; }
+.day-card img { width: 20px; height: 20px; filter: grayscale(1); opacity: .35; transition: opacity .2s, filter .2s; }
+.day-card.on { background: #EBECEF; box-shadow: var(--raised); color: #656975; }
+.day-card.on img { filter: none; opacity: 1; }
