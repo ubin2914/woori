@@ -22,7 +22,6 @@ export const GENERAL_DAYS: { md: string; name: string; key: string }[] = [
   { md: '12-14', name: '허그데이', key: 'hug' },
   { md: '12-24', name: '크리스마스이브', key: 'xmaseve' },
   { md: '12-25', name: '크리스마스', key: 'xmas' },
-  { md: '12-31', name: '올해의 마지막 날', key: 'yearend' },
 ];
 
 /** Keys shown in settings. Couple + birthday kinds plus each general day. */
