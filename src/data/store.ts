@@ -36,7 +36,7 @@ interface Actions {
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[]): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
-  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string): Promise<number>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateRecord(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -50,7 +50,7 @@ export const live = (r: DateRequest) => r.status === 'pending' || r.status === '
 // ── row mapping ──
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: r.title, memo: r.memo, visibility: r.visibility, allDay: r.all_day, startDate: r.start_date, endDate: r.end_date, startTime: r.start_time?.slice(0, 5) ?? null, endTime: r.end_time?.slice(0, 5) ?? null, version: r.version });
-const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null });
+const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null, title: r.title ?? '' });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
@@ -232,7 +232,7 @@ export const useStore = create<State & Actions>((set, get) => {
       ok(r);
     }, loadRequests),
     // past days: a date we already had, saved as confirmed with no request
-    async recordDates(ds, message = '') {
+    async recordDates(ds, message = '', title = '') {
       let n = 0;
       for (const d of ds) {
         const st = get();
@@ -240,15 +240,18 @@ export const useStore = create<State & Actions>((set, get) => {
         if (DEMO) {
           await D((x) => {
             x.requests = x.requests.filter((r) => !(r.date === d && r.status === 'pending'));
-            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: message.trim().slice(0, 500), readAt: null });
+            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: message.trim().slice(0, 500), readAt: null, title: title.trim().slice(0, 6) });
           })(); n++; continue;
         }
-        const r = await sb.rpc('record_date', { p_date: d, p_message: message.trim().slice(0, 500) });
+        const r = await sb.rpc('record_date', { p_date: d, p_message: message.trim().slice(0, 500), p_title: title.trim().slice(0, 6) });
         if (r.error) { if (ds.length === 1) get().showToast(errText(r.error)); } else n++;
       }
       if (!DEMO) await loadRequests().catch(() => {});
       return n;
     },
+    // a recorded date: memo by either of us, title only by whoever wrote it (the server ignores anyone else's title)
+    updateRecord: (id, title, memo) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id ? { ...r, message: memo.trim().slice(0, 500), title: r.requesterId === d.meId ? title.trim().slice(0, 6) : r.title } : r)); }))
+      : act(async () => { ok(await sb.rpc('update_record', { p_id: id, p_title: title.trim().slice(0, 6), p_memo: memo.trim().slice(0, 500) })); }, loadRequests),
     async readLetter(id) {
       const now = new Date().toISOString();
       const b = get().requests.find((r) => r.id === id)?.batch;

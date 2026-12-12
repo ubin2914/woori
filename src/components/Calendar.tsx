@@ -97,7 +97,7 @@ export function Calendar() {
           return (
             <button key={d} className={`cell bg-${info.bg}${i % 7 === 0 ? ' sun' : ''}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
-              {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
+              {ours ? <span className="cap">{ours.name}</span> : rq?.status === 'confirmed' && rq.title ? <span className="cap rec-cap">{rq.title}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
               {rq?.status === 'pending' && firstOfBatch && <span className={`cell-letter${rq.readAt || !incoming ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>

@@ -61,7 +61,10 @@ export function DaySheet() {
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}{hasLetter && <button className="sheet-env" onClick={() => setAgain(true)} aria-label={req!.requesterId === me.id ? (req!.readAt ? '보낸 편지 보기, 읽음' : '보낸 편지 보기, 안 읽음') : '받은 편지 보기'}><MiniEnvelope color={memberById(s, req!.requesterId).color} open={!!req!.readAt} /></button>}</span></>} onClose={s.closeSheet} center>
-      {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}</div>}
+      {(info.annivs.length > 0 || record?.title) && <div className="annivs">
+        {record?.title && <p className="anniv-line"><b className="rec-title">{record.title}</b> · 데이트 기록</p>}
+        {info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}
+      </div>}
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
@@ -70,14 +73,14 @@ export function DaySheet() {
       </div>
 
       <h4 className="day-h">일정</h4>
-      {info.events.length === 0 && !record ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
+      {info.events.length === 0 && !record?.message ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
         <ul className="rows ev-list">
-          {record && (
-            <li><div className="ev ev-other ev-record">
-              <i className={`dot ${memberById(s, record.requesterId).color}`} />
-              <span className="ev-t"><b>{record.message || '함께한 날'}</b></span>
-              <span className="muted small">데이트 기록</span>
-            </div></li>
+          {record?.message && (
+            <li><button className="ev ev-record" onClick={() => setPop('date')}>
+              <i className="dot date" />
+              <span className="ev-t"><b>{record.message}</b></span>
+              <span className="muted small">데이트 메모</span>
+            </button></li>
           )}
           {info.events.map((e) => {
             const a = memberById(s, e.authorId);
@@ -129,11 +132,23 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const pName = partner.nickname || partner.name;
   const req = info.request;
   const tone = `me-${me.color}`;
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(req?.message ?? '');
+  const [title, setTitle] = useState(req?.title ?? '');
   // days sent in one letter are cancelled together
   const nBatch = req?.batch ? s.requests.filter((r) => r.batch === req.batch && r.status === req.status).length : 1;
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
+  // a recorded date: title by whoever wrote it, memo by either of us
+  if (req?.status === 'confirmed' && req.respondedBy === req.requesterId) {
+    const mine = req.requesterId === me.id;
+    return (
+      <Popup icon={<Heart className="heart-fill" />} tone="red" title={`${m}월 ${day}일 데이트 기록`} text={mine ? '' : `제목은 ${pName}만 고칠 수 있어요.`} close={close}
+        extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} titleLocked={!mine} />}>
+        <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '기록을 지웠어요')}>기록 지우기</button>
+        <button ref={hapticTrigger} className={`btn ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.updateRecord(req.id, title, msg), '저장했어요'); }}>저장</button>
+      </Popup>
+    );
+  }
   if (req?.status === 'confirmed') return (
     <Popup icon={<Heart />} tone="red" title={past ? `${m}월 ${day}일은 데이트한 날이에요` : `${m}월 ${day}일은 데이트 날이에요`} text={req.message || (past ? '함께한 날로 기록돼 있어요.' : '둘 다 보고 싶은 날이에요.')} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
       <button className="btn" onClick={close}>닫기</button>
@@ -153,10 +168,10 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     </Popup>
   );
   if (past) return (
-    <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일 데이트를 기록할까요?`} text={'함께한 날로 달력에 남겨요.'} close={close}
-      extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="그날 한마디 (선택)" maxLength={500} rows={3} />}>
+    <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일 데이트를 기록할까요?`} text={'제목은 달력에 보여요.'} close={close}
+      extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
-      <button ref={hapticTrigger} className={`btn icon-only ${tone}`} disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg)) { s.showToast('데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
+      <button ref={hapticTrigger} className={`btn icon-only ${tone}`} disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg, title)) { s.showToast('데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
     </Popup>
   );
   return (
@@ -247,5 +262,15 @@ function RangeWin({ a, b }: { a: string; b: string }) {
         <button ref={hapticTrigger} className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
     </Sheet>
+  );
+}
+
+// date record fields: a short title shown on the calendar, and a longer memo
+function RecFields({ title, setTitle, memo, setMemo, titleLocked }: { title: string; setTitle(v: string): void; memo: string; setMemo(v: string): void; titleLocked?: boolean }) {
+  return (
+    <div className="rec-fields">
+      <input className="input" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 6))} placeholder="제목 (6자까지)" maxLength={6} disabled={titleLocked} aria-label="제목" />
+      <textarea className="input letter-in" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="메모 (선택)" maxLength={500} rows={3} aria-label="메모" />
+    </div>
   );
 }
