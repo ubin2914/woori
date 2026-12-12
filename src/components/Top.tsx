@@ -21,8 +21,8 @@ export function Hero() {
   return (
     <section className="hero" aria-label="함께한 날">
       <p className="hero-k">우리가 함께한 날</p>
-      <div className="hero-n">{n > 0 ? n.toLocaleString() : dday(today, start)}{n > 0 && <small>일</small>}</div>
-      <p className="hero-s">{fmtDate(start)}부터</p>
+      <h1 className="hero-n">{n > 0 ? `D+${n.toLocaleString()}` : dday(today, start)}</h1>
+      <p className="hero-s">{fmtDate(start)} 시작</p>
     </section>
   );
 }
