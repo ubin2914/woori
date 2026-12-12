@@ -11,7 +11,7 @@ export interface CalEvent {
   allDay: boolean; startDate: Ymd; endDate: Ymd; startTime: string | null; endTime: string | null; version: number;
 }
 export type RequestStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled';
-export interface DateRequest { id: string; date: Ymd; requesterId: string; status: RequestStatus; respondedBy: string | null; message: string; readAt: string | null; batch?: string | null; title?: string }
+export interface DateRequest { id: string; date: Ymd; requesterId: string; status: RequestStatus; respondedBy: string | null; message: string; readAt: string | null; batch?: string | null; title?: string; memo?: string; titleBy?: string | null }
 export interface Unavailable { userId: string; date: Ymd }
 export interface Wish { id: string; month: Ym; authorId: string; text: string; done: boolean; version: number }
 export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish: boolean; anniversary: boolean; offsets: number[] }

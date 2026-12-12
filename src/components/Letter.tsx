@@ -30,7 +30,7 @@ function useEscape(fn: () => void) {
 
 // A letter has arrived: tap the envelope and the window crossfades into the letter.
 // view: read again later (sent or already answered) - no answer buttons, nothing to edit
-export function LetterWin({ req: req0, view, onClose }: { req: DateRequest; view?: boolean; onClose?(): void }) {
+export function LetterWin({ req: req0, view, onClose, onAccepted }: { req: DateRequest; view?: boolean; onClose?(): void; onAccepted?(): void }) {
   const s = useStore();
   const req = s.requests.find((r) => r.id === req0.id) ?? req0;
   const from = memberById(s, req.requesterId);
@@ -50,6 +50,7 @@ export function LetterWin({ req: req0, view, onClose }: { req: DateRequest; view
     haptic();
     if (!(await s.respond(req.id, yes))) return;
     s.showToast(yes ? '데이트가 확정됐어요' : `${fromName}에게 다른 날 만나자고 전했어요`);
+    if (yes && onAccepted) return onAccepted(); // straight to the title + memo window
     close();
   };
 

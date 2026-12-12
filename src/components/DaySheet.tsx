@@ -31,13 +31,13 @@ export function DaySheet() {
   const past = d < today;
   const [pop, setPop] = useState<Pop>(null);
   // a received letter keeps its window until closed, even after answering
-  const [letter] = useState(req?.status === 'pending' && req.requesterId !== me.id ? req : null);
+  const [letter, setLetter] = useState(req?.status === 'pending' && req.requesterId !== me.id ? req : null);
   const [, m, day] = parts(d);
   // a request letter can be read again (no answering, no editing): sent and waiting, or already accepted. Recorded past days have no letter.
   const hasLetter = !!req && (req.status === 'pending' ? req.requesterId === me.id : req.status === 'confirmed' && req.respondedBy !== req.requesterId);
   const [again, setAgain] = useState(false);
   // a recorded past date (saved by one person, no letter) is listed like an event
-  const record = req && req.status === 'confirmed' && req.respondedBy === req.requesterId ? req : null;
+  const record = req && req.status === 'confirmed' ? req : null; // every confirmed date can carry a title and a memo
 
   // short status line under the title
   const status = req?.status === 'confirmed' ? '데이트 확정'
@@ -55,14 +55,14 @@ export function DaySheet() {
     if (await s.setUnavailable(d, true)) s.closeSheet();
   };
 
-  if (letter) return <LetterWin req={letter} />;
+  if (letter) return <LetterWin req={letter} onAccepted={() => { setLetter(null); setPop('date'); }} />;
   if (again && req) return <LetterWin req={req} view onClose={() => setAgain(false)} />;
   if (s.rangeEnd) return <RangeWin a={d} b={s.rangeEnd} />;
 
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}{hasLetter && <button className="sheet-env" onClick={() => setAgain(true)} aria-label={req!.requesterId === me.id ? (req!.readAt ? '보낸 편지 보기, 읽음' : '보낸 편지 보기, 안 읽음') : '받은 편지 보기'}><MiniEnvelope color={memberById(s, req!.requesterId).color} open={!!req!.readAt} /></button>}</span></>} onClose={s.closeSheet} center>
       {(info.annivs.length > 0 || record?.title) && <div className="annivs">
-        {record?.title && <p className="anniv-line"><b className="rec-title">{record.title}</b> · 데이트 기록</p>}
+        {record?.title && <p className="anniv-line"><b className="rec-title">{record.title}</b> · {past ? '데이트 기록' : '우리 데이트'}</p>}
         {info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}
       </div>}
 
@@ -73,12 +73,12 @@ export function DaySheet() {
       </div>
 
       <h4 className="day-h">일정</h4>
-      {info.events.length === 0 && !record?.message ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
+      {info.events.length === 0 && !record?.memo ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
         <ul className="rows ev-list">
-          {record?.message && (
+          {record?.memo && (
             <li><button className="ev ev-record" onClick={() => setPop('date')}>
               <i className="dot date" />
-              <span className="ev-t"><b>{record.message}</b></span>
+              <span className="ev-t"><b>{record.memo}</b></span>
               <span className="muted small">데이트 메모</span>
             </button></li>
           )}
@@ -132,29 +132,23 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const pName = partner.nickname || partner.name;
   const req = info.request;
   const tone = `me-${me.color}`;
-  const [msg, setMsg] = useState(req?.message ?? '');
+  const [msg, setMsg] = useState(req?.status === 'confirmed' ? req.memo ?? '' : '');
   const [title, setTitle] = useState(req?.title ?? '');
   // days sent in one letter are cancelled together
   const nBatch = req?.batch ? s.requests.filter((r) => r.batch === req.batch && r.status === req.status).length : 1;
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
-  // a recorded date: title by whoever wrote it, memo by either of us
-  if (req?.status === 'confirmed' && req.respondedBy === req.requesterId) {
-    const mine = req.requesterId === me.id;
+  // a confirmed date (accepted or recorded): title by whoever first wrote it, memo by either of us
+  if (req?.status === 'confirmed') {
+    const locked = !!req.titleBy && req.titleBy !== me.id;
     return (
-      <Popup icon={<Heart className="heart-fill" />} tone="red" title={`${m}월 ${day}일 데이트 기록`} text={mine ? '' : `제목은 ${pName}만 고칠 수 있어요.`} close={close}
-        extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} titleLocked={!mine} />}>
-        <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '기록을 지웠어요')}>기록 지우기</button>
-        <button ref={hapticTrigger} className={`btn ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.updateRecord(req.id, title, msg), '저장했어요'); }}>저장</button>
+      <Popup icon={<Heart className="heart-fill" />} tone="red" title={past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`} text={locked ? `제목은 ${pName}만 고칠 수 있어요.` : '제목은 달력에 보여요.'} close={close}
+        extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} titleLocked={locked} />}>
+        <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), past ? '기록을 지웠어요' : nBatch > 1 ? `함께 보낸 ${nBatch}일 데이트를 취소했어요` : '데이트를 취소했어요')}>{past ? '기록 지우기' : '데이트 취소'}</button>
+        <button ref={hapticTrigger} className={`btn ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.updateNote(req.id, title, msg), '저장했어요'); }}>저장</button>
       </Popup>
     );
   }
-  if (req?.status === 'confirmed') return (
-    <Popup icon={<Heart />} tone="red" title={past ? `${m}월 ${day}일은 데이트한 날이에요` : `${m}월 ${day}일은 데이트 날이에요`} text={req.message || (past ? '함께한 날로 기록돼 있어요.' : '둘 다 보고 싶은 날이에요.')} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
-      <button className="btn" onClick={close}>닫기</button>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), past ? '기록을 지웠어요' : nBatch > 1 ? `함께 보낸 ${nBatch}일 데이트를 취소했어요` : '데이트를 취소했어요')}>{past ? '기록 지우기' : '데이트 취소'}</button>
-    </Popup>
-  );
   if (!past && req?.status === 'pending' && req.requesterId === me.id) return (
     <Popup icon={<Heart />} tone={tone} title="응답을 기다리는 중" text={`${josa(pName, '이', '가')} 아직 답하지 않았어요.`} close={close}>
       <button className="btn" onClick={close}>닫기</button>
