@@ -6,7 +6,7 @@ import { Wishlist } from './components/Wishlist';
 import { DaySheet } from './components/DaySheet';
 import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
-import { Login, NoCouple } from './components/Login';
+import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
 export default function App() {
@@ -34,6 +34,7 @@ export default function App() {
   if (phase === 'signedOut') return <Login />;
   if (phase === 'setPassword') return <SetPassword />;
   if (phase === 'noCouple') return <NoCouple />;
+  if (phase === 'loadError') return <LoadError />;
   return (
     <main className="app">
       {!online && <div className="offline" role="status">인터넷 연결이 끊겼어요. 연결되면 다시 저장할 수 있어요.</div>}

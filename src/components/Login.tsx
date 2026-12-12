@@ -39,3 +39,17 @@ export function NoCouple() {
     </main>
   );
 }
+
+export function LoadError() {
+  const retry = useStore((s) => s.retry);
+  const signOut = useStore((s) => s.signOut);
+  return (
+    <main className="app login">
+      <img src={`${import.meta.env.BASE_URL}logo.webp`} alt="" className="login-logo" />
+      <h1>불러오지 못했어요</h1>
+      <p className="muted">잠시 후 다시 시도해 주세요.</p>
+      <button className="btn block accent" onClick={retry}>다시 시도</button>
+      <button className="btn ghost" onClick={signOut}>로그아웃</button>
+    </main>
+  );
+}

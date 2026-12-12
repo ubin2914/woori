@@ -8,7 +8,7 @@ import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../li
 import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish } from './types';
 import { demoData, demoId } from './demo';
 
-export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'ready';
+export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'loadError' | 'ready';
 
 interface State {
   phase: Phase;
@@ -31,7 +31,7 @@ interface State {
 }
 type EventInput = Omit<CalEvent, 'id' | 'authorId' | 'version'> & { id?: string };
 interface Actions {
-  init(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
+  init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
@@ -113,9 +113,9 @@ export const useStore = create<State & Actions>((set, get) => {
     set({ meId: session.user.id });
     if (needPassword) { set({ phase: 'setPassword' }); return; }
     const me = await sb.from('members').select('couple_id').eq('user_id', session.user.id).maybeSingle();
-    if (me.error) { set({ phase: 'ready' }); get().showToast(errText(me.error)); return; }
+    if (me.error) { set({ phase: 'loadError' }); return; }
     if (!me.data) { set({ phase: 'noCouple' }); return; }
-    await loadAll();
+    try { await loadAll(); } catch { set({ phase: 'loadError' }); return; }
     const p = await sb.from('notification_prefs').select('*').maybeSingle();
     if (p.data) set({ notif: mNotif(p.data) });
     subscribe(me.data.couple_id);
@@ -145,6 +145,7 @@ export const useStore = create<State & Actions>((set, get) => {
       });
       addEventListener('online', () => { if (get().phase === 'ready') loadAll().catch(() => {}); });
     },
+    async retry() { set({ phase: 'loading' }); const { data } = await sb.auth.getSession(); await afterSession(data.session); },
     async signIn(email, pw) {
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       return error ? (error.message.includes('Invalid') ? '이메일이나 비밀번호가 맞지 않아요' : errText(error)) : null;
