@@ -33,7 +33,7 @@ type EventInput = Omit<CalEvent, 'id' | 'authorId' | 'version'> & { id?: string 
 interface Actions {
   init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
-  setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[]): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
+  setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
@@ -179,17 +179,17 @@ export const useStore = create<State & Actions>((set, get) => {
     openDay: (d) => { if (ymOf(d) !== get().month) get().setMonth(ymOf(d)); set({ selected: d, rangeEnd: null, sheet: 'day' }); },
     openRange: (a, b) => { const [x, y] = a <= b ? [a, b] : [b, a]; set(x === y ? { selected: x, rangeEnd: null, sheet: 'day' } : { selected: x, rangeEnd: y, sheet: 'day' }); },
     // several days at once: skip days that can't take a request, report how many were sent
-    async requestDates(ds) {
+    async requestDates(ds, message = '') {
       // one letter for all of them: the server ties the days together with one batch id
       const st = get();
       const ok_ = ds.filter((d) => !(d < todaySeoul() || st.unavailable.some((u) => u.date === d) || st.requests.some((r) => r.date === d && live(r))));
       if (!ok_.length) return 0;
       if (DEMO) {
         const batch = demoId();
-        await D((x) => { for (const d of ok_) x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'pending', respondedBy: null, message: '', readAt: null, batch }); })();
+        await D((x) => { for (const d of ok_) x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'pending', respondedBy: null, message: message.trim().slice(0, 500), readAt: null, batch }); })();
         return ok_.length;
       }
-      const r = await sb.rpc('request_dates', { p_dates: ok_ });
+      const r = await sb.rpc('request_dates', { p_dates: ok_, p_message: message.trim().slice(0, 500) });
       if (r.error) { get().showToast(errText(r.error)); return 0; }
       await loadRequests().catch(() => {});
       return (r.data as number) ?? 0;

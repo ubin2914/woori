@@ -245,7 +245,13 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   const request = async () => {
     haptic();
     if (allPast) return setRecPop(true);
-    const n = await s.requestDates(future);
+    setReqPop(true); // write the letter first, like a single day
+  };
+  const [reqPop, setReqPop] = useState(false);
+  const [letterMsg, setLetterMsg] = useState('');
+  const send = async () => {
+    haptic();
+    const n = await s.requestDates(future, letterMsg);
     s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
     s.closeSheet();
   };
@@ -266,6 +272,13 @@ function RangeWin({ a, b }: { a: string; b: string }) {
         <button ref={hapticTrigger} className={`card3 ${allPast ? 'date-card' : `me-${me.color}`}`} disabled={s.busy} onClick={request}><Heart />{allPast ? '데이트 기록' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
+      {reqPop && (
+        <Popup icon={<Heart className="heart-fill" />} tone={`me-${me.color}`} title={`${title}에 데이트 요청할까요?`} text={`${pName}에게 편지 한 통으로 보내요.\n수락하면 달력에 기록되어요.`} close={() => setReqPop(false)}
+          extra={<textarea className="input letter-in" value={letterMsg} onChange={(e) => setLetterMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
+          <button className="btn icon-only" onClick={() => setReqPop(false)} aria-label="취소"><Trash2 /></button>
+          <button ref={hapticTrigger} className={`btn icon-only me-${me.color}`} disabled={s.busy} onClick={send} aria-label="보내기"><Send /></button>
+        </Popup>
+      )}
       {recPop && (
         <Popup icon={<Heart className="heart-fill" />} tone="yel" title={`${title} 데이트를 기록할까요?`} text="제목은 달력에 보여요." close={() => setRecPop(false)}
           extra={<RecFields title={rTitle} setTitle={setRTitle} memo={rMemo} setMemo={setRMemo} />}>
