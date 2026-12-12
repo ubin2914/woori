@@ -38,13 +38,13 @@ export function DaySheet() {
       <button disabled={s.busy} className="btn block" onClick={() => s.cancelRequest(req.id)}>요청 취소</button></>);
   } else if (req?.status === 'pending') {
     const who = memberById(s, req.requesterId);
-    panel = (<><div className="st"><span className="tag wait">요청 받음</span><span className="small">{josa(who.nickname || who.name, '이', '가')} 이날 보고 싶대요</span></div>
-      <div className="two-btn"><button disabled={s.busy} className="btn accent" onClick={() => s.respond(req.id, true)}>나도 보고 싶어</button><button disabled={s.busy} className="btn" onClick={() => s.respond(req.id, false)}>다른 날 만나자</button></div></>);
+    panel = (<><div className="st"><span className="tag wait">요청 받음</span><span className="small">{who.nickname || who.name}에게 데이트 요청이 왔어요!</span></div>
+      <div className="two-btn"><button disabled={s.busy} className="btn accent" onClick={() => s.respond(req.id, true)}>😘 나도 보고 싶어</button><button disabled={s.busy} className="btn" onClick={() => s.respond(req.id, false)}>🥺 다른 날 만나자</button></div></>);
   } else {
     const blocked = info.unavailableBy.length > 0 || past;
     panel = (<>
       {info.unavailableBy.length > 0 && <div className="st"><span className="tag off">못 만나는 날</span><span className="muted small">{myOff && partnerOff ? '둘 다 안 돼요' : myOff ? '내가 안 되는 날' : `${josa(partner.nickname || partner.name, '이', '가')} 안 되는 날`}</span></div>}
-      <button className="btn block pinkt" disabled={blocked || s.busy} onClick={request}>이날 보고 싶어</button></>);
+      <button className="btn block pinkt" disabled={blocked || s.busy} onClick={request}>데이트 요청하기</button></>);
   }
 
   return (

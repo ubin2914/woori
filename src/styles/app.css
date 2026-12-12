@@ -104,7 +104,7 @@ textarea.input { padding: 12px 14px; min-height: 80px; resize: vertical; }
 .brand img { width: 40px; height: auto; display: block; }
 .hero { text-align: center; padding: 28px 0 4px; }
 .hero-k { margin: 0; font-size: 14px; color: var(--text2); }
-.hero-n { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: #F9FAFB; margin: 6px 0 0; font-variant-numeric: tabular-nums; text-shadow: -1px -1px 1px #FFFFFF, 1px 1px 1px #AEB2BC, 2px 2px 4px #CDD0D6; }
+.hero-n { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: #EBECEF; margin: 6px 0 0; font-variant-numeric: tabular-nums; text-shadow: -2px -2px 3px #FFFFFF, 2px 2px 3px #C3C6CE, 4px 5px 10px #CDD0D6; }
 .hero-n small { font-size: .3em; font-weight: 500; color: var(--text); letter-spacing: 0; margin-left: 6px; text-shadow: none; }
 .hero-s { display: inline-block; margin: 10px 0 0; padding: 6px 14px; border-radius: 12px; font-size: 13px; color: var(--text); box-shadow: inset 2px 2px 4px #C9CCD3, inset -2px -2px 4px #FFFFFF; }
 
