@@ -1,7 +1,7 @@
 -- 우리: schema, row level security, RPCs.
 -- Dates are `date` (no time zone); times are `time`. All "today" logic uses Asia/Seoul.
 
-create extension if not exists pgcrypto;
+-- gen_random_uuid() is built in (PG13+)
 
 -- ── tables ──────────────────────────────────────────────────────────────
 create table public.couples (
@@ -115,9 +115,9 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.seoul_today() returns date
-language sql stable as $$ select (now() at time zone 'Asia/Seoul')::date $$;
+language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Seoul')::date $$;
 
-create or replace function public.touch() returns trigger language plpgsql as $$
+create or replace function public.touch() returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at := now();
   if tg_op = 'UPDATE' and to_jsonb(new) ? 'version' then new.version := old.version + 1; end if;
