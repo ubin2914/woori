@@ -474,3 +474,7 @@ html, body { touch-action: manipulation; }
 .btn.save-off { color: var(--text2); }
 .input.warn { box-shadow: inset 0 0 0 1.5px #E5484D; animation: shake .3s ease-in-out; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+
+/* anniversary SVG stickers under the date number: own colour, no background/border/shadow */
+.cell .cap-ico { width: 20px; height: 20px; display: block; margin-top: 2px; flex: none; background: none; border: 0; box-shadow: none; filter: none; pointer-events: none; }
+.set-ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }

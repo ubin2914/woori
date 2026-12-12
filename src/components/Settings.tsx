@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../data/store';
-import { DAY_EMOJI, GENERAL_DAYS, isShown } from '../lib/anniversaries';
+import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
+import { annivIcon } from '../lib/annivIcons';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
 
@@ -131,7 +132,7 @@ export function Settings() {
             <Toggle on={GENERAL_DAYS.some((g) => isShown(prefs, g.key))} set={(v) => s.updateCouple({ annivPrefs: { ...prefs, ...Object.fromEntries(GENERAL_DAYS.map((g) => [g.key, v])) } })} label="특별한 날 모두" />
           </div>
           {openDays && <div className="days-scroll">
-            {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span>{DAY_EMOJI[g.key]} {g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
+            {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span><img className="set-ico" src={annivIcon({ key: g.key, kind: 'general' })} alt="" aria-hidden="true" width={16} height={16} />{g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
           </div>}
         </Sheet>
       )}

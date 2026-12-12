@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { MiniEnvelope } from './Letter';
-import { anniversariesBetween, DAY_EMOJI } from '../lib/anniversaries';
+import { anniversariesBetween } from '../lib/anniversaries';
+import { annivIcon } from '../lib/annivIcons';
 import { addMonths, monthGrid, parts, ymOf } from '../lib/date';
 import { dayInfo } from '../lib/dayKind';
 import { useAnnivInput, useToday } from './hooks';
@@ -85,7 +86,7 @@ export function Calendar() {
           return (
             <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
-              {info.annivs[0] && info.bg === 'anniv' && (DAY_EMOJI[info.annivs[0].key] && info.annivs[0].kind === 'general' ? <span className="cap emo" aria-hidden="true">{DAY_EMOJI[info.annivs[0].key]}</span> : <span className="cap">{info.annivs[0].name}</span>)}
+              {info.annivs[0] && info.bg === 'anniv' && (annivIcon(info.annivs[0]) ? <img className="cap-ico" src={annivIcon(info.annivs[0])} alt="" aria-hidden="true" width={20} height={20} draggable={false} /> : <span className="cap">{info.annivs[0].name}</span>)}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
               {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
