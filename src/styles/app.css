@@ -612,3 +612,8 @@ html, body { touch-action: manipulation; }
 /* confirmed date: the middle card turns forsythia and edits the date */
 .card3.date-card { background: var(--date-bg); color: var(--date-ink); box-shadow: var(--raised-s); }
 .card3.date-card:active { box-shadow: var(--pressed); }
+/* past dates / records: everything forsythia */
+.pop-ic.yel { background: var(--date-bg); color: var(--date-ink); }
+.btn.yel { background: var(--date-bg); color: var(--date-ink); box-shadow: var(--raised-s); }
+.btn.yel:active { box-shadow: var(--pressed); }
+.pop-ic.yel .heart-fill { fill: #E9C552; stroke: #E9C552; }
