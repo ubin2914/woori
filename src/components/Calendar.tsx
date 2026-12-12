@@ -54,7 +54,11 @@ export function Calendar() {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     return () => { clearTimeout(timer); el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); };
   }, [openRange]);
-  const inPick = (d: string) => !!pick && d >= (pick.a < pick.b ? pick.a : pick.b) && d <= (pick.a < pick.b ? pick.b : pick.a);
+  // while dragging use the live pick; after release keep the chosen range lit while its window is open
+  const span = pick ?? (s.sheet === 'day' && s.selected && s.rangeEnd ? { a: s.selected, b: s.rangeEnd } : null);
+  const lo = span ? (span.a < span.b ? span.a : span.b) : '', hi = span ? (span.a < span.b ? span.b : span.a) : '';
+  const inPick = (d: string) => !!span && d >= lo && d <= hi;
+  const pickCount = pick ? Math.round((Date.parse(hi) - Date.parse(lo)) / 864e5) + 1 : 0;
 
   return (
     <section className="sec" aria-label="캘린더"
@@ -74,6 +78,7 @@ export function Calendar() {
       </div>
       <div className="cal-wd">{WD.map((w, i) => <span key={w} className={i === 0 ? 'sun' : ''}>{w}</span>)}</div>
       <div className="cal-grid" ref={gridRef}>
+        {pickCount > 1 && <span className="pick-count" aria-live="polite">{pickCount}일 선택</span>}
         {grid.map((d) => {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;

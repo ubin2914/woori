@@ -191,7 +191,7 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   const future = days.filter((d) => d >= today);
   const allOff = future.length > 0 && future.every((d) => s.unavailable.some((u) => u.userId === me.id && u.date === d));
   const [, am, ad] = parts(a), [, bm, bd] = parts(b);
-  const title = am === bm ? `${am}월 ${ad}일 ~ ${bd}일` : `${am}월 ${ad}일 ~ ${bm}월 ${bd}일`;
+  const title = am === bm ? `${am}월 ${ad}일 – ${bd}일` : `${am}월 ${ad}일 – ${bm}월 ${bd}일`;
   const request = async () => {
     const n = await s.requestDates(future);
     s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
@@ -207,7 +207,7 @@ function RangeWin({ a, b }: { a: string; b: string }) {
     }
   };
   return (
-    <Sheet title={<>{title}<span className="day-sub">{days.length}일 선택</span></>} onClose={s.closeSheet} center>
+    <Sheet title={<>{title} · {days.length}일 선택</>} onClose={s.closeSheet} center>
       <div className="cards3">
         <button className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />데이트 요청</button>
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>

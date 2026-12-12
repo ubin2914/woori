@@ -498,3 +498,8 @@ html, body { touch-action: manipulation; }
 .day-card img { width: 16px; height: 16px; }
 .upc-ico { width: 16px; height: 16px; flex: none; }
 .upc-ico + .upc-t { flex: 1; }
+
+/* range pick: soft pressed grey, lighter than 못 만나; kept after release; live count chip */
+.cell.picking { background: #E3E4E8 !important; box-shadow: inset 1px 1px 2px rgba(160,165,178,.22) !important; border-color: transparent; }
+.cal-grid { position: relative; }
+.pick-count { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 3px 10px; border-radius: 999px; background: #EBECEF; box-shadow: var(--raised); font-size: 12px; color: #656975; pointer-events: none; white-space: nowrap; animation: fade 200ms ease-out; }
