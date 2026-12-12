@@ -3,7 +3,6 @@ import { Calendar, Heart, X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DateRequest, Member } from '../data/types';
 import { fmtDate, fmtShort } from '../lib/date';
-import { josa } from '../lib/josa';
 
 const HEART = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
 
@@ -55,7 +54,7 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
             <span className="win-date">{fmtShort(req.date)}</span>
             <button className="x-btn" onClick={close} aria-label="닫기"><X /></button>
           </div>
-          <h3 className="letter-t">{josa(fromName, '이가', '가')} 데이트 요청을 했어요!</h3>
+          <h3 className="letter-t">{fromName}에게 데이트 요청이 왔어요!</h3>
           <button className="env-btn" onClick={open} aria-label="편지 열기"><Envelope color={from.color} /></button>
           <p className="letter-hint">{req.readAt ? '편지를 눌러 다시 읽어보세요.' : '편지를 눌러 열어보세요.'}</p>
         </div>

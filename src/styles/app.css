@@ -552,3 +552,7 @@ html, body { touch-action: manipulation; }
 /* every popup window sits on the same light board colour as the calendar; dim scrim unchanged */
 :root { --pop-bg: var(--board); }
 .win, .modal, .modal.pop, .modal.pop2, .sheet { background: var(--pop-bg); }
+
+/* envelope window and letter window share one fixed width */
+.win.letter-win, .win.letter-read { left: 56px; right: 56px; max-width: 420px; width: auto; margin: 0 auto; }
+.letter-read .letter-acts .btn { white-space: nowrap; padding: 0 8px; gap: 4px; min-width: 0; }
