@@ -46,6 +46,8 @@ async function membersOf(coupleId: string): Promise<Member[]> {
   return r.data as Member[];
 }
 
+const ERRORS: string[] = [];
+
 /** Send to one user if their prefs allow it; drop subscriptions the push service says are gone. */
 async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   const p = (await db.from('notification_prefs').select('*').eq('user_id', userId).maybeSingle()).data;
@@ -59,6 +61,9 @@ async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
       n++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
+      const why = `${code ?? ''} ${(e as { body?: string }).body ?? String(e)}`.slice(0, 300);
+      console.error('push failed', why);
+      ERRORS.push(why);
       if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('id', s.id);
     }
   }
@@ -137,8 +142,9 @@ Deno.serve(async (req) => {
     if (req.method === 'GET') return Response.json({ ready: true }); // warm-up: makes sure keys exist, reveals nothing
     if (!secret || req.headers.get('x-push-secret') !== secret) return new Response('forbidden', { status: 403 });
     const b = await req.json();
+    ERRORS.length = 0;
     const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : await onRow(b.table, b.op, b.record, b.old_record);
-    return Response.json({ sent });
+    return Response.json(ERRORS.length ? { sent, errors: ERRORS } : { sent });
   } catch (e) {
     console.error(e);
     return Response.json({ error: String(e) }, { status: 500 });
