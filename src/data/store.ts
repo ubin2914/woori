@@ -3,12 +3,12 @@
 import { create } from 'zustand';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
-import { sb, errText } from '../lib/supabase';
+import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
 import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish } from './types';
 import { demoData, demoId } from './demo';
 
-export type Phase = 'loading' | 'signedOut' | 'noCouple' | 'ready';
+export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'ready';
 
 interface State {
   phase: Phase;
@@ -32,6 +32,7 @@ interface State {
 type EventInput = Omit<CalEvent, 'id' | 'authorId' | 'version'> & { id?: string };
 interface Actions {
   init(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
+  setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
@@ -60,6 +61,7 @@ async function signedUrl(path: string | null): Promise<string | null> {
 }
 
 let channel: RealtimeChannel | null = null;
+let needPassword = AUTH_LINK_TYPE === 'invite' || AUTH_LINK_TYPE === 'recovery';
 const demoStore = demoData();
 
 export const useStore = create<State & Actions>((set, get) => {
@@ -104,6 +106,7 @@ export const useStore = create<State & Actions>((set, get) => {
   async function afterSession(session: Session | null) {
     if (!session) { channel?.unsubscribe(); set({ phase: 'signedOut' }); return; }
     set({ meId: session.user.id });
+    if (needPassword) { set({ phase: 'setPassword' }); return; }
     const me = await sb.from('members').select('couple_id').eq('user_id', session.user.id).maybeSingle();
     if (me.error) { set({ phase: 'ready' }); get().showToast(errText(me.error)); return; }
     if (!me.data) { set({ phase: 'noCouple' }); return; }
@@ -131,12 +134,28 @@ export const useStore = create<State & Actions>((set, get) => {
       if (DEMO) { set({ ...demoStore, phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
-      sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') afterSession(s); });
+      sb.auth.onAuthStateChange((ev, s) => {
+        if (ev === 'PASSWORD_RECOVERY') needPassword = true;
+        if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'PASSWORD_RECOVERY') setTimeout(() => afterSession(s), 0);
+      });
       addEventListener('online', () => { if (get().phase === 'ready') loadAll().catch(() => {}); });
     },
     async signIn(email, pw) {
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       return error ? (error.message.includes('Invalid') ? '이메일이나 비밀번호가 맞지 않아요' : errText(error)) : null;
+    },
+    async setPassword(pw) {
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) return error.message.includes('different') ? '이전과 다른 비밀번호를 써 주세요' : error.message.includes('least') ? '비밀번호는 6자 이상이어야 해요' : errText(error);
+      needPassword = false;
+      history.replaceState(null, '', location.pathname);
+      const { data } = await sb.auth.getSession();
+      await afterSession(data.session);
+      return null;
+    },
+    async sendReset(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      return error ? errText(error) : null;
     },
     async signOut() {
       if (DEMO) return get().showToast('미리보기에서는 로그아웃이 없어요');

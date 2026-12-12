@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_KEY, SUPABASE_URL, DEMO } from '../config';
 
+// An invite or password-reset email lands here with #...&type=invite|recovery; remember it before the client consumes the hash.
+export const AUTH_LINK_TYPE = typeof location !== 'undefined' ? new URLSearchParams(location.hash.slice(1)).get('type') : null;
+
 export const sb = DEMO ? (null as never) : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

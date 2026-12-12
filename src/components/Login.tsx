@@ -3,6 +3,8 @@ import { useStore } from '../data/store';
 
 export function Login() {
   const signIn = useStore((s) => s.signIn);
+  const sendReset = useStore((s) => s.sendReset);
+  const [sent, setSent] = useState(false);
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
@@ -17,6 +19,10 @@ export function Login() {
         <label className="field"><span>비밀번호</span><input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="btn block accent" disabled={busy}>{busy ? '확인 중…' : '들어가기'}</button>
+        <button type="button" className="btn ghost" disabled={busy || !email.includes('@')} onClick={async () => { setBusy(true); const e = await sendReset(email.trim()); setBusy(false); if (e) setErr(e); else setSent(true); }}>
+          비밀번호를 잊었어요
+        </button>
+        {sent && <p className="muted small" role="status">비밀번호를 다시 만드는 메일을 보냈어요. 메일의 링크를 이 휴대폰에서 열어 주세요.</p>}
       </form>
     </main>
   );

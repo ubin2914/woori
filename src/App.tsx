@@ -7,6 +7,7 @@ import { DaySheet } from './components/DaySheet';
 import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
 import { Login, NoCouple } from './components/Login';
+import { SetPassword } from './components/SetPassword';
 
 export default function App() {
   const sheet = useStore((s) => s.sheet);
@@ -30,6 +31,7 @@ export default function App() {
   }, []);
   if (phase === 'loading') return <main className="app login"><img src={`${import.meta.env.BASE_URL}logo.webp`} alt="불러오는 중" className="login-logo" /></main>;
   if (phase === 'signedOut') return <Login />;
+  if (phase === 'setPassword') return <SetPassword />;
   if (phase === 'noCouple') return <NoCouple />;
   return (
     <main className="app">
