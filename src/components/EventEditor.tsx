@@ -31,18 +31,17 @@ export function EventEditor() {
     <Sheet title={ex ? '일정 수정' : '일정 추가'} onClose={s.closeSheet} popup={!!s.selected}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <label className="field"><span>제목</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="무슨 일정인가요?" maxLength={60} autoFocus={!ex} /></label>
-        <div className="field"><span>공개 범위</span>
-          <div className="seg" role="group">
-            <button type="button" aria-pressed={vis === 'shared'} onClick={() => setVis('shared')} disabled={!mine}>함께 보기</button>
-            <button type="button" aria-pressed={vis === 'private'} onClick={() => setVis('private')} disabled={!mine}>나만 보기</button>
-          </div>
-          <span className="muted small">{vis === 'shared' ? '둘 다 볼 수 있고, 상대에게 알림이 가요' : '나에게만 보이고, 알림도 가지 않아요'}</span>
-        </div>
         <div className="two">
           <label className="field"><span>시작</span><input className="input" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (end < e.target.value) setEnd(e.target.value); }} /></label>
           <label className="field"><span>끝</span><input className="input" type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
         <label className="field"><span>메모</span><input className="input" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="짧게 메모 (선택)" maxLength={40} /></label>
+ <div className="vis-row">
+          <span className="muted small">{vis === 'shared' ? '둘 다 보고, 상대에게 알림이 가요' : '나만 보고, 알림은 가지 않아요'}</span>
+          <label className="vis-t"><span>함께 보기</span>
+            <button type="button" className="toggle" role="switch" aria-checked={vis === 'shared'} aria-label="함께 보기" disabled={!mine} onClick={() => setVis(vis === 'shared' ? 'private' : 'shared')} />
+          </label>
+        </div>
         <button className="btn block accent" type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
         {ex && ex.authorId === s.meId && <button type="button" className="btn ghost block" onClick={() => setDel(true)}>일정 삭제</button>}
       </form>

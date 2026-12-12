@@ -290,3 +290,8 @@ button.next:active { box-shadow: var(--pressed); }
 .modal.pop2 { max-height: calc(100dvh - 40px); overflow-y: auto; }
 .pop-ic, .pop-ic.me-pink, .pop-ic.me-blue, .pop-ic.date, .pop-ic.off { width: auto; height: auto; background: none; box-shadow: none; }
 .pop-ic svg { width: 32px; height: 32px; }
+.vis-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vis-t { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--strong); margin-left: auto; }
+.paper.paper-blue, .quote.paper-blue { background: #D7EEF9 !important; }
+.paper.paper-pink, .quote.paper-pink { background: #FDE3EC !important; }
+.pop-ic.red { color: #E5484D; }

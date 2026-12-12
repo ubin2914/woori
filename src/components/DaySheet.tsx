@@ -74,7 +74,7 @@ export function DaySheet() {
   );
 }
 
-function Popup({ icon, tone, title, text, quote, extra, children, close }: { icon: React.ReactNode; tone: string; title: string; text?: string; quote?: boolean; extra?: React.ReactNode; children: React.ReactNode; close(): void }) {
+function Popup({ icon, tone, title, text, quote, extra, children, close }: { icon: React.ReactNode; tone: string; title: string; text?: string; quote?: 'pink' | 'blue'; extra?: React.ReactNode; children: React.ReactNode; close(): void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && close();
     addEventListener('keydown', k);
@@ -87,7 +87,7 @@ function Popup({ icon, tone, title, text, quote, extra, children, close }: { ico
       <div className="modal pop2" role="dialog" aria-modal="true" aria-label={title}>
         <span className={`pop-ic ${tone}`}>{icon}</span>
         <h3>{title}</h3>
-        {text && <p className={quote ? 'quote' : undefined}>{text}</p>}
+        {text && <p className={quote ? `quote paper-${quote}` : undefined}>{text}</p>}
         {extra}
         <div className="two-btn">{children}</div>
       </div>
@@ -107,7 +107,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
   if (req?.status === 'confirmed') return (
-    <Popup icon={<Heart />} tone="date" title={`${m}월 ${day}일은 데이트 날이에요`} text={req.message || '둘 다 보고 싶은 날이에요.'} quote={!!req.message} close={close}>
+    <Popup icon={<Heart />} tone="red" title={`${m}월 ${day}일은 데이트 날이에요`} text={req.message || '둘 다 보고 싶은 날이에요.'} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
       <button className="btn" onClick={close}>닫기</button>
       <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '데이트를 취소했어요')}>데이트 취소</button>
     </Popup>

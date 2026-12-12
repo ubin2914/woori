@@ -100,8 +100,8 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
         <>
           <div className="scrim top" onClick={() => { setReading(false); setOpening(false); }} />
           <div className="letter-pop" role="dialog" aria-modal="true" aria-label="편지">
-            <article className="paper rise">
-              <div className="paper-h"><span>{fmtDate(req.date)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={PAPER[from.color].line} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg></div>
+            <article className={`paper paper-${from.color} rise`}>
+              <div className="paper-h"><span>{fmtDate(req.date)}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="#E5484D" stroke="#E5484D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg></div>
               <h2>이날 우리 만날까?</h2>
               <p className="body">{req.message || '이날 같이 보내고 싶어.'}</p>
               <p className="from">From. {fromName}</p>
