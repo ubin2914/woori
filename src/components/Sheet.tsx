@@ -1,18 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
-/** Keep centred popups inside the visible area when the phone keyboard opens. */
-export function useKeyboardSafe() {
-  useEffect(() => {
-    const vv = window.visualViewport; if (!vv) return;
-    const fit = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      document.documentElement.style.setProperty('--kb', `${kb}px`);
-    };
-    fit(); vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
-    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); document.documentElement.style.setProperty('--kb', '0px'); };
-  }, []);
-}
+/** Keyboard tracking now runs once for the whole app (see main.tsx). */
+export function useKeyboardSafe() {}
 
 export function Sheet({ title, onClose, children, full, aside, popup, center }: { title: ReactNode; onClose(): void; children: ReactNode; full?: boolean; aside?: ReactNode; popup?: boolean; center?: boolean }) {
   useEffect(() => {

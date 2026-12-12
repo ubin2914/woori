@@ -618,3 +618,7 @@ html, body { touch-action: manipulation; }
 .btn.yel:active { box-shadow: var(--pressed); }
 .pop-ic.yel .heart-fill { fill: #E9C552; stroke: #E9C552; }
 .pw-box { display: grid; gap: 8px; padding: 4px 2px 12px; }
+
+/* keyboard: let full pages and bottom sheets scroll their fields above it */
+.page { padding-bottom: calc(var(--kb) + var(--safe-b)); }
+.sheet { bottom: var(--kb); max-height: calc(88dvh - var(--kb)); }
