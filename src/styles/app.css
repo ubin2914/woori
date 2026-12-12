@@ -434,3 +434,14 @@ button.next:active { box-shadow: var(--pressed); }
 .annivs { display: grid; gap: 2px; }
 .anniv-line { margin: 0; font-size: 13px; color: var(--text2); line-height: 1.5; }
 .anniv-line b { font-weight: 500; color: var(--annivInk); }
+
+/* two pages: 1 = D-day + calendar (one screen), 2 = next date, wishlist, upcoming. Snap like turning a page. */
+html:has(.pg1) { scroll-snap-type: y mandatory; }
+.app:has(.pg1) { padding-top: 0; padding-bottom: 0; }
+.pg { scroll-snap-align: start; scroll-snap-stop: normal; }
+.pg1 { min-height: 100svh; display: flex; flex-direction: column; padding: calc(12px + var(--safe-t)) 0 28px; }
+.pg1-hero { flex: 1; display: flex; align-items: center; justify-content: center; }
+.pg1-hero .hero { padding: 0; }
+.pg1 > .sec { margin-top: 0; }
+.pg2 { min-height: 100svh; padding: calc(28px + var(--safe-t)) 0 calc(40px + var(--safe-b)); }
+.pg2 > .sec:first-child { margin-top: 0; }

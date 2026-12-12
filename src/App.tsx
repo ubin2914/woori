@@ -37,12 +37,16 @@ export default function App() {
   return (
     <main className="app">
       {!online && <div className="offline" role="status">인터넷 연결이 끊겼어요. 연결되면 다시 저장할 수 있어요.</div>}
-      <Header />
-      <Hero />
-      <Calendar />
-      <NextDate />
-      <Wishlist />
-      <Upcoming />
+      <div className="pg pg1">
+        <Header />
+        <div className="pg1-hero"><Hero /></div>
+        <Calendar />
+      </div>
+      <div className="pg pg2">
+        <NextDate />
+        <Wishlist />
+        <Upcoming />
+      </div>
       {(sheet === 'day' || (sheet === 'event' && selected)) && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
