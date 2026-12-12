@@ -329,3 +329,50 @@ button.next:active { box-shadow: var(--pressed); }
 .avatar.big { width: 88px; height: 88px; border-radius: 28px; margin: 0 auto 4px; display: grid; place-items: center; box-shadow: var(--pressed); overflow: hidden; font-size: 12px; }
 .avatar.big img { width: 100%; height: 100%; object-fit: cover; }
 .modal.pop .tg-row { min-height: 46px; }
+
+/* compact pass: smaller cards and buttons, calmer motion */
+.sec { margin-top: 32px; }
+.btn { min-height: 42px; padding: 0 14px; font-size: 15px; }
+.input { min-height: 44px; font-size: 15px; }
+.icon-btn { width: 38px; height: 38px; }
+.icon-btn svg { width: 18px; height: 18px; }
+.next { padding: 12px 14px; gap: 12px; }
+.next-d { min-width: 56px; padding: 8px 10px; font-size: 17px; }
+.upc { min-height: 46px; }
+.cell { aspect-ratio: 1 / 1.08; }
+.cards3 { gap: 8px; }
+.card3 { aspect-ratio: 1 / 1; min-height: 88px; gap: 6px; font-size: 11px; }
+.card3 svg { width: 26px; height: 26px; }
+.win { padding: 16px 16px 18px; border-radius: 20px; }
+.win-h h3 { font-size: 18px; }
+.modal.pop2 { padding: 18px 16px 16px; width: min(300px, calc(100vw - 64px)); }
+.modal.pop2 h3 { margin-top: 10px; font-size: 16px; }
+.modal.pop2 p { font-size: 13px; }
+.modal.pop2 .two-btn { margin-top: 16px; gap: 8px; }
+.modal.pop2 .btn, .letter-acts .btn { font-size: 14px; }
+.pop-ic svg { width: 26px; height: 26px; }
+.letter-acts .btn { height: 44px; border-radius: 12px; }
+.letter-acts .btn svg { width: 17px; height: 17px; }
+.paper { padding: 20px 20px 18px; }
+.paper h2 { margin-top: 12px; font-size: 17px; }
+.paper .body { font-size: 14px; line-height: 1.8; }
+.paper .from { margin-top: 16px; font-size: 14px; }
+.letter-t { font-size: 16px; }
+.env-btn { margin-top: 16px; }
+.letter-hint { margin-top: 12px; }
+.pcard { padding: 14px 8px 12px; gap: 8px; border-radius: 16px; }
+.pcard .avatar { width: 56px; height: 56px; border-radius: 18px; }
+.pcard .avatar img { border-radius: 18px; }
+.pcard b { font-size: 15px; }
+.nav-row, .tg-row { min-height: 46px; }
+.off-b { height: 34px; }
+.toggle { width: 44px; height: 26px; }
+.toggle::after { width: 18px; height: 18px; }
+.toggle[aria-checked='true']::after { transform: translateX(18px); }
+.chk { width: 20px; height: 20px; }
+/* motion: one short fade only */
+.sheet, .win, .modal, .page, .scrim { animation: fade 120ms ease-out; }
+.cell-letter, .env-btn.arrive, .paper.rise { animation: fade 150ms ease-out; }
+.heart-pop { display: none; }
+.envelope .flap { transition: transform .2s ease-out; }
+.card3, .btn, .cell, .icon-btn { transition: box-shadow 100ms; }

@@ -73,11 +73,11 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
     if (opening) return;
     setOpening(true);
     void s.readLetter(req.id);
-    setTimeout(() => setReading(true), 380);
+    setTimeout(() => setReading(true), 220);
   };
   const answer = async (yes: boolean) => {
     if (!(await s.respond(req.id, yes))) return;
-    if (yes) { setHearts(true); s.showToast('데이트가 확정됐어요'); setTimeout(close, 700); }
+    if (yes) { setHearts(true); s.showToast('데이트가 확정됐어요'); setTimeout(close, 150); }
     else { s.showToast(`${fromName}에게 다른 날 만나자고 전했어요`); close(); }
   };
 
