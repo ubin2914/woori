@@ -7,10 +7,19 @@ import { addDays, parts, todaySeoul, weekday, type Ymd } from './date.ts';
 import { anniversariesBetween, type Anniversary } from './anniversaries.ts';
 import { josa } from './josa.ts';
 
-const SECRET = Deno.env.get('PUSH_SECRET') ?? '';
 const APP = 'https://ubin2914.github.io/woori/';
-webpush.setVapidDetails('mailto:noreply@woori.app', Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!);
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+// Keys live in Supabase Vault; push_config() is callable by the service role only.
+let SECRET = '';
+async function config() {
+  if (SECRET) return SECRET;
+  const r = await db.rpc('push_config');
+  if (r.error) throw r.error;
+  const c = r.data as { push_secret: string; vapid_public: string; vapid_private: string };
+  webpush.setVapidDetails('mailto:noreply@example.com', c.vapid_public, c.vapid_private);
+  SECRET = c.push_secret;
+  return SECRET;
+}
 
 type Pref = 'date_on' | 'shared_on' | 'wish_on' | 'anniversary_on';
 type Msg = { title: string; body: string; url: string; tag: string };
@@ -114,8 +123,9 @@ function test(userId: string) {
 }
 
 Deno.serve(async (req) => {
-  if (!SECRET || req.headers.get('x-push-secret') !== SECRET) return new Response('forbidden', { status: 403 });
   try {
+    const secret = await config();
+    if (!secret || req.headers.get('x-push-secret') !== secret) return new Response('forbidden', { status: 403 });
     const b = await req.json();
     const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : await onRow(b.table, b.op, b.record, b.old_record);
     return Response.json({ sent });

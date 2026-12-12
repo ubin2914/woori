@@ -1,5 +1,5 @@
 -- Web Push: row triggers and a daily job call the `notify` edge function through pg_net.
--- The shared secret lives in Supabase Vault as 'push_secret' (created separately, never committed).
+-- Vault holds 'push_secret', 'vapid_public', 'vapid_private' (created separately, never committed).
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 
@@ -41,3 +41,11 @@ select cron.schedule('woori-anniv-push', '0 0 * * *', $job$
     body := '{"type":"daily"}'::jsonb
   );
 $job$);
+
+-- the edge function reads its keys through this; only the service role may call it
+create or replace function public.push_config() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_object_agg(name, decrypted_secret) from vault.decrypted_secrets where name in ('push_secret', 'vapid_public', 'vapid_private')
+$$;
+revoke all on function public.push_config() from public, anon, authenticated;
+grant execute on function public.push_config() to service_role;
