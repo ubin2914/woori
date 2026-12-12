@@ -16,4 +16,5 @@ export interface Unavailable { userId: string; date: Ymd; batch?: string | null 
 export interface Wish { id: string; month: Ym; authorId: string; text: string; done: boolean; version: number }
 export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish: boolean; anniversary: boolean; offsets: number[] }
 
+export interface DateWord { id: string; ref: string; date: string; authorId: string; text: string; at: string }
 export interface InboxItem { id: string; kind: string; title: string; body: string; url: string; at: string; readAt: string | null }

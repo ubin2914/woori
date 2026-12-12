@@ -642,3 +642,29 @@ html, body { touch-action: manipulation; }
 .inbox-i.new b { font-weight: 700; color: var(--strong); }
 .inbox-i time { flex: none; font-size: 11px; color: var(--text2); }
 .inbox-i.new time::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E5484D; margin-right: 5px; vertical-align: 1px; }
+
+/* 한마디 on a date record */
+.rec-view { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--date-bg); color: var(--date-ink); text-align: left; }
+.rec-view b { font-size: 15px; font-weight: 700; }
+.rec-view p { margin: 0; font-size: 13px; white-space: pre-wrap; color: var(--text); }
+.rec-view small { font-size: 11px; }
+.words { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; text-align: left; }
+.word { display: flex; align-items: flex-start; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #E6E8EC; }
+.word .dot { margin-top: 6px; flex: none; }
+.word p { flex: 1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--text); word-break: break-word; }
+.word p b { font-weight: 600; margin-right: 4px; }
+.word-x { flex: none; width: 24px; height: 24px; border: 0; padding: 0; background: none; color: var(--text2); display: grid; place-items: center; }
+.word-x svg { width: 14px; height: 14px; stroke-width: 1.5; }
+.word-in { display: flex; gap: 8px; align-items: center; }
+.word-in .input { flex: 1; min-width: 0; }
+.word-in .btn { flex: none; width: 42px; height: 42px; }
+.pop2 .rec-view, .pop2 .words { align-self: stretch; width: 100%; box-sizing: border-box; }
+
+/* page 1 spacing (2026-12-13): no empty band between the D-day and the calendar; calendar a bit shorter;
+   the bottom keeps the same breathing room as the sides */
+.pg1 { padding-bottom: calc(26px + var(--safe-b)); }
+.pg1-hero { flex: 0 0 auto; margin: 22px 0 18px; }
+.cal-h { margin-bottom: 10px; }
+.cal-h h2 { font-size: 17px; }
+.cal-board .cal-grid { --cell-h: clamp(42px, calc((100svh - 450px) / 6), 62px); }
+.pg1 .legend { margin-top: 12px; }

@@ -106,6 +106,11 @@ async function onRow(table: string, op: string, row: any, old: any) {
     }
     return 0;
   }
+  if (table === 'date_words' && op === 'INSERT') {
+    const ms = await membersOf(row.couple_id);
+    const to = ms.find((m) => m.user_id !== row.author_id); if (!to) return 0;
+    return sendTo(to.user_id, 'date_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 한마디 남겼어요`, body: row.text, url: `${APP}?date=${row.date}`, tag: `word-${row.id}` });
+  }
   if (table === 'events' && op === 'INSERT') {
     if (row.visibility !== 'shared') return 0; // private events never notify anyone
     const ms = await membersOf(row.couple_id);

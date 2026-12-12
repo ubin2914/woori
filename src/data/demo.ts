@@ -18,6 +18,7 @@ export const demoData = (): { meId: string; members: Member[]; couple: Couple; e
     { id: demoId(), authorId: 'b', title: '치과', memo: '', visibility: 'private', allDay: false, startDate: addDays(T, 3), endDate: addDays(T, 3), startTime: '10:00', endTime: null, version: 1 },
   ],
   requests: [
+    { id: 'rec1', date: addDays(T, -3), requesterId: 'b', status: 'confirmed', respondedBy: 'b', message: '', readAt: null, title: '한강피크닉', memo: '돗자리 펴고 치킨 먹음. 노을 예뻤다', titleBy: 'b' },
     { id: demoId(), date: addDays(T, 7), requesterId: 'b', status: 'confirmed', respondedBy: 'a', message: '이번 주말에 바다 보러 가자!', readAt: T },
     { id: demoId(), date: addDays(T, 11), requesterId: 'a', status: 'pending', respondedBy: null, message: '', readAt: null },
     { id: demoId(), date: addDays(T, 13), requesterId: 'b', status: 'pending', respondedBy: null, message: '그날 시간 괜찮으면\n전에 말했던 전시 보러 가자.\n끝나고 저녁도 같이 먹고!', readAt: null },

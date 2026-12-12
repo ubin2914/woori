@@ -9,6 +9,7 @@ export const sb = DEMO ? (null as never) : createClient(SUPABASE_URL, SUPABASE_K
 });
 
 const MESSAGES: Record<string, string> = {
+  not_owner: '기록한 사람만 고칠 수 있어요',
   already_requested: '이미 이 날짜에 요청이 있어요',
   past_date: '지난 날짜에는 요청할 수 없어요',
   not_past: '오늘부터는 기록 대신 요청해 주세요',

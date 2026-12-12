@@ -5,7 +5,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
 import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
-import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem } from './types';
+import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord } from './types';
 import { demoData, demoId } from './demo';
 
 export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'loadError' | 'ready';
@@ -22,6 +22,7 @@ interface State {
   wishes: Wish[];
   notif: NotifPrefs;
   inbox: InboxItem[];
+  words: DateWord[];
   busy: boolean;
   // ui
   month: Ym;
@@ -37,7 +38,7 @@ interface Actions {
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; openInbox(): void; openLink(url: string): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
-  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -54,6 +55,7 @@ const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: 
 const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null, title: r.title ?? '', memo: r.memo ?? '', titleBy: r.title_by ?? null });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mInbox = (r: any): InboxItem => ({ id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', url: r.url ?? '', at: r.created_at, readAt: r.read_at ?? null });
+const mWord = (r: any): DateWord => ({ id: r.id, ref: r.ref, date: r.date, authorId: r.author_id, text: r.text, at: r.created_at });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
 async function signedUrl(path: string | null): Promise<string | null> {
@@ -112,15 +114,20 @@ export const useStore = create<State & Actions>((set, get) => {
     const r = await sb.from('inbox').select('*').order('created_at', { ascending: false }).limit(100);
     if (!r.error) set({ inbox: (r.data ?? []).map(mInbox) });
   }
+  // 한마디 on confirmed dates; quietly empty until the table exists
+  async function loadWords() {
+    const r = await sb.from('date_words').select('*').order('created_at');
+    if (!r.error) set({ words: (r.data ?? []).map(mWord) });
+  }
   async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
-  async function loadAll() { await Promise.all([loadInbox(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
+  async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
 
   function subscribe(coupleId: string) {
     channel?.unsubscribe();
     const f = `couple_id=eq.${coupleId}`;
     const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
     let ch = sb.channel(`couple:${coupleId}`);
-    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
     ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `user_id=eq.${get().meId}` }, () => { loadInbox().catch(() => {}); });
     channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
   }
@@ -148,12 +155,12 @@ export const useStore = create<State & Actions>((set, get) => {
 
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
-    events: [], requests: [], unavailable: [], wishes: [], inbox: [], busy: false,
+    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], busy: false,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, inbox: demoInbox(), phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString() }], phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -281,7 +288,7 @@ export const useStore = create<State & Actions>((set, get) => {
         if (DEMO) {
           await D((x) => {
             x.requests = x.requests.filter((r) => !(r.date === d && r.status === 'pending'));
-            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: '', memo: message.trim().slice(0, 500), readAt: null, title: title.trim().slice(0, 6), titleBy: title.trim() ? x.meId : null, batch });
+            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: '', memo: message.trim().slice(0, 500), readAt: null, title: title.trim().slice(0, 6), titleBy: x.meId, batch });
           })(); n++; continue;
         }
         const r = await sb.rpc('record_date', { p_date: d, p_message: message.trim().slice(0, 500), p_title: title.trim().slice(0, 6) });
@@ -290,13 +297,25 @@ export const useStore = create<State & Actions>((set, get) => {
       if (!DEMO) await loadRequests().catch(() => {});
       return n;
     },
-    // a confirmed date: memo by either of us, title only by whoever first wrote it (enforced by update_date_note)
+    // a confirmed date: only the person who recorded it edits it (enforced by update_date_note)
     updateNote: (id, title, memo) => DEMO ? act(D((d) => { const b = d.requests.find((r) => r.id === id)?.batch; d.requests = d.requests.map((r) => {
       if (r.id !== id && !(b && r.batch === b && r.status === 'confirmed')) return r;
-      const canTitle = !r.titleBy || r.titleBy === d.meId; const t = title.trim().slice(0, 6);
-      return { ...r, memo: memo.trim().slice(0, 500), ...(canTitle ? { title: t, titleBy: t ? d.meId : null } : {}) };
+      if (r.titleBy && r.titleBy !== d.meId) throw new Error('not_owner');
+      return { ...r, memo: memo.trim().slice(0, 500), title: title.trim().slice(0, 6), titleBy: d.meId };
     }); }))
       : act(async () => { ok(await sb.rpc('update_date_note', { p_id: id, p_title: title.trim().slice(0, 6), p_memo: memo.trim().slice(0, 500) })); }, loadRequests),
+    async addWord(reqId, text) {
+      const t = text.trim().slice(0, 200); if (!t) return false;
+      if (DEMO) {
+        const r = get().requests.find((x) => x.id === reqId); if (!r) return false;
+        const ds = get().requests.filter((x) => x.status === 'confirmed' && (x.id === reqId || (r.batch && x.batch === r.batch))).map((x) => x.date).sort();
+        set({ words: [...get().words, { id: demoId(), ref: r.batch ?? r.id, date: ds[0], authorId: get().meId, text: t, at: new Date().toISOString() }] });
+        return true;
+      }
+      return act(async () => { ok(await sb.rpc('add_word', { p_id: reqId, p_text: t })); }, loadWords);
+    },
+    deleteWord: (id) => DEMO ? (set({ words: get().words.filter((w) => w.id !== id) }), Promise.resolve(true))
+      : act(async () => { ok(await sb.from('date_words').delete().eq('id', id)); }, loadWords),
     async readLetter(id) {
       const now = new Date().toISOString();
       const b = get().requests.find((r) => r.id === id)?.batch;

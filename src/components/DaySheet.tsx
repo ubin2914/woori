@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { annivColor } from '../lib/annivIcons';
 import { haptic, hapticTrigger } from '../lib/haptics';
 import { createPortal } from 'react-dom';
-import { Ban, CalendarPlus, Check, Heart, Lock, Pencil, Send, Trash2 } from 'lucide-react';
+import { Ban, CalendarPlus, Check, Heart, Lock, MessageCircle, Pencil, Send, Trash2, X } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
+import type { DateRequest } from '../data/types';
 import { anniversariesBetween } from '../lib/anniversaries';
 import { addDays, dday, fmtShort, parts } from '../lib/date';
 import { dayInfo } from '../lib/dayKind';
@@ -38,6 +39,7 @@ export function DaySheet() {
   const [again, setAgain] = useState(false);
   // a recorded past date (saved by one person, no letter) is listed like an event
   const record = req && req.status === 'confirmed' ? req : null; // every confirmed date can carry a title and a memo
+  const words = record ? s.words.filter((w) => w.ref === (record.batch ?? record.id)) : [];
 
   // short status line under the title
   const status = req?.status === 'confirmed' ? '데이트 확정'
@@ -73,12 +75,12 @@ export function DaySheet() {
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 ${req?.status === 'confirmed' || past ? 'date-card' : `me-${me.color}`}${req ? ' on' : ''}`} onClick={() => setPop('date')}>{req?.status === 'confirmed' ? <Pencil /> : <Heart />}{req?.status === 'confirmed' ? '데이트 수정' : past ? '데이트 기록' : req?.status === 'pending' && req.requesterId === me.id ? '데이트 취소' : '데이트 요청'}</button>
+        <button className={`card3 ${req?.status === 'confirmed' || past ? 'date-card' : `me-${me.color}`}${req ? ' on' : ''}`} onClick={() => setPop('date')}>{req?.status === 'confirmed' ? (record?.titleBy && record.titleBy !== me.id ? <MessageCircle /> : <Pencil />) : <Heart />}{req?.status === 'confirmed' ? (record?.titleBy && record.titleBy !== me.id ? '한마디 남기기' : '데이트 수정') : past ? '데이트 기록' : req?.status === 'pending' && req.requesterId === me.id ? '데이트 취소' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
       <h4 className="day-h">일정</h4>
-      {info.events.length === 0 && !record?.memo ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
+      {info.events.length === 0 && !record?.memo && !words.length ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
         <ul className="rows ev-list">
           {record?.memo && (
             <li><button className="ev ev-record" onClick={() => setPop('date')}>
@@ -87,6 +89,13 @@ export function DaySheet() {
               <span className="muted small">데이트 메모</span>
             </button></li>
           )}
+          {words.map((w) => (
+            <li key={w.id}><button className="ev ev-word" onClick={() => setPop('date')}>
+              <i className={`dot ${memberById(s, w.authorId).color}`} />
+              <span className="ev-t"><b>{w.text}</b></span>
+              <span className="muted small">{w.authorId === me.id ? '내 한마디' : '한마디'}</span>
+            </button></li>
+          ))}
           {info.events.map((e) => {
             const a = memberById(s, e.authorId);
             return (
@@ -143,12 +152,26 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const nBatch = req?.batch ? s.requests.filter((r) => r.batch === req.batch && r.status === req.status).length : 1;
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
-  // a confirmed date (accepted or recorded): title by whoever first wrote it, memo by either of us
+  // a confirmed date: only the person who recorded it edits or deletes it (nobody yet = whoever saves first).
+  // The other one reads it and leaves a 한마디.
   if (req?.status === 'confirmed') {
-    const locked = !!req.titleBy && req.titleBy !== me.id;
+    const head = past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`;
+    if (req.titleBy && req.titleBy !== me.id) return (
+      <Popup icon={<MessageCircle />} tone="yel" title={head} close={close}
+        extra={<>
+          <div className="rec-view">
+            {req.title ? <b>{req.title}</b> : <b className="muted">제목 없음</b>}
+            {req.memo && <p>{req.memo}</p>}
+            <small className="muted">{pName}의 기록 · 볼 수만 있어요</small>
+          </div>
+          <Words req={req} />
+        </>}>
+        <button className="btn" style={{ gridColumn: '1 / -1' }} onClick={close}>닫기</button>
+      </Popup>
+    );
     return (
-      <Popup icon={<Pencil />} tone="yel" title={past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`} text={locked ? `제목은 ${pName}만 고칠 수 있어요.` : '제목은 달력에 보여요.'} close={close}
-        extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} titleLocked={locked} />}>
+      <Popup icon={<Pencil />} tone="yel" title={head} text="제목은 달력에 보여요." close={close}
+        extra={<><RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} /><Words req={req} /></>}>
         <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), nBatch > 1 ? `함께한 ${nBatch}일 데이트를 삭제했어요` : '데이트를 삭제했어요')}>삭제</button>
         <button ref={hapticTrigger} className="btn yel" disabled={s.busy} onClick={() => { haptic(); run(s.updateNote(req.id, title, msg), '저장했어요'); }}>저장</button>
       </Popup>
@@ -175,7 +198,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   );
   return (
     <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지를 보내요.\n수락하면 달력에 기록되어요.`} close={close}
-      extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
+      extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 편지 (선택)`} maxLength={500} rows={3} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
       <button ref={hapticTrigger} className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`); }} aria-label="보내기"><Send /></button>
     </Popup>
@@ -287,6 +310,29 @@ function RangeWin({ a, b }: { a: string; b: string }) {
         </Popup>
       )}
     </Sheet>
+  );
+}
+
+// 한마디 under a confirmed date: everyone reads, either of us writes, only the writer deletes
+function Words({ req }: { req: DateRequest }) {
+  const s = useStore();
+  const [t, setT] = useState('');
+  const list = s.words.filter((w) => w.ref === (req.batch ?? req.id));
+  const send = async () => { if (!t.trim()) return; haptic(); if (await s.addWord(req.id, t)) setT(''); };
+  return (
+    <div className="words">
+      {list.map((w) => { const a = memberById(s, w.authorId); return (
+        <div key={w.id} className="word">
+          <i className={`dot ${a.color}`} />
+          <p><b>{w.authorId === s.meId ? '나' : a.nickname || a.name}</b> {w.text}</p>
+          {w.authorId === s.meId && <button type="button" className="word-x" onClick={() => s.deleteWord(w.id)} aria-label="한마디 지우기"><X /></button>}
+        </div>
+      ); })}
+      <div className="word-in">
+        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder="한마디 남기기" maxLength={200} aria-label="한마디" />
+        <button type="button" className="btn icon-only yel" disabled={s.busy || !t.trim()} onClick={send} aria-label="한마디 보내기"><Send /></button>
+      </div>
+    </div>
   );
 }
 
