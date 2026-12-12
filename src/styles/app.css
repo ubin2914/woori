@@ -376,3 +376,15 @@ button.next:active { box-shadow: var(--pressed); }
 .heart-pop { display: none; }
 .envelope .flap { transition: transform .2s ease-out; }
 .card3, .btn, .cell, .icon-btn { transition: box-shadow 100ms; }
+/* match mockup compact values */
+.card3 { min-height: 0; gap: 8px; } .card3 svg { width: 24px; height: 24px; }
+.cell { aspect-ratio: auto; height: 48px; }
+.btn { border-radius: 14px; } .btn.block { min-height: 44px; }
+.letter-acts .btn svg { width: 18px; height: 18px; }
+.next { padding: 14px 16px; border-radius: 16px; }
+.next-d { min-width: 52px; height: 52px; padding: 0; display: grid; place-items: center; }
+.next-t b { font-size: 16px; }
+.nav-row, .tg-row { min-height: 44px; }
+.pcard .avatar { width: 60px; height: 60px; }
+.sheet, .win, .modal, .page, .scrim, .cell-letter, .env-btn.arrive, .paper.rise { animation: fade 200ms ease-out; }
+.card3, .btn, .cell, .icon-btn, .pcard, .off-b, .chk { transition: box-shadow 150ms; }
