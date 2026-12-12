@@ -15,6 +15,7 @@ export function Calendar() {
   const s = useStore();
   const { month, setMonth, goToday, openDay, selected, sheet } = s;
   const grid = useMemo(() => monthGrid(month), [month]);
+  const pc = s.members.find((x) => x.id !== s.meId)?.color ?? 'blue';
   const inp = useAnnivInput();
   const annivs = useMemo(() => anniversariesBetween(inp, grid[0], grid[41]), [inp, grid]);
   const events = visibleEvents(s);
@@ -95,15 +96,16 @@ export function Calendar() {
               <span className="num">{parts(d)[2]}</span>
               {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
-              {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
+              {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>
           );
         })}
       </div>
       </div>
+      {/* legend envelopes use the partner colour, since letters come from them */}
       <div className="legend small">
-        {[...s.members].sort((a) => (a.id === s.meId ? -1 : 1)).map((m) => <span key={m.id}><i className={`dot ${m.color}`} />{m.nickname || m.name} 일정</span>)}<span><i className="sw date" />데이트</span><span><i className="sw wait" />수락 대기</span><span><i className="sw anniv" />우리 기념일</span><span><i className="sw off" />못 만나</span>
+        {[...s.members].sort((a) => (a.id === s.meId ? -1 : 1)).map((m) => <span key={m.id}><i className={`dot ${m.color}`} />{m.nickname || m.name} 일정</span>)}<span><i className="sw date" />데이트</span><span><i className="sw wait" />수락 대기</span><span><i className="sw anniv" />우리 기념일</span><span><MiniEnvelope color={pc} />안 읽은 편지</span><span><MiniEnvelope color={pc} open />읽은 편지</span><span><i className="sw off" />못 만나</span>
       </div>
     </section>
   );

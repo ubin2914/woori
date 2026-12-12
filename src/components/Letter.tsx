@@ -5,47 +5,19 @@ import type { DateRequest, Member } from '../data/types';
 import { fmtDate, fmtShort } from '../lib/date';
 import { josa } from '../lib/josa';
 
-// paper colours per sender colour: body, fold line
-const PAPER = {
-  blue: { body: '#BEE1FC', line: '#8FC3DC' },
-  pink: { body: '#FDD5E8', line: '#E3A9BE' },
-} as const;
-
 const HEART = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
 
-// flat paper envelope: one embossed V fold, faint grain. The flap flips up when opened.
+// flat pastel envelopes in the sender's colour: closed = unread, open = read
+const ENV = import.meta.glob('../assets/envelope/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const envUrl = (color: Member['color'], open: boolean, small: boolean) => ENV[`../assets/envelope/${open ? 'open' : 'closed'}-${color}${small ? '-small' : ''}.svg`];
+
 export function Envelope({ color, open }: { color: Member['color']; open?: boolean }) {
-  const p = PAPER[color];
-  const id = `grain-${color}`;
-  return (
-    <svg className={`envelope${open ? ' open' : ''}`} width="96" height="67" viewBox="0 0 140 98" aria-hidden="true">
-      <defs>
-        <filter id={id} x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.37  0 0 0 0 0.42  0 0 0 0.16 0" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-      </defs>
-      <rect x="2" y="2" width="136" height="94" rx="8" fill={p.body} />
-      <rect x="2" y="2" width="136" height="94" rx="8" fill={p.body} filter={`url(#${id})`} />
-      <g className="flap">
-        <path d="M2 10 Q2 2 10 2 H130 Q138 2 138 10 V18 Q70 62 2 18 Z" fill="#FFFFFF" fillOpacity="0.45" />
-        <path d="M2 18 Q70 62 138 18" fill="none" stroke={p.line} strokeWidth="1.2" />
-        <path transform="translate(63 31) scale(0.583)" d={HEART} fill="#FFFFFF" stroke={p.line} strokeWidth="2" strokeLinejoin="round" />
-      </g>
-    </svg>
-  );
+  return <img className={`envelope${open ? ' open' : ''}`} src={envUrl(color, !!open, false)} width={110} alt="" aria-hidden="true" draggable={false} />;
 }
 
-// small envelope for a calendar cell
-export function MiniEnvelope({ color }: { color: Member['color'] }) {
-  const p = PAPER[color];
-  return (
-    <svg className="mini-env" width="18" height="13" viewBox="0 0 18 13" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="17" height="12" rx="1.5" fill={p.body} />
-      <path d="M1 1.2 L9 7.2 L17 1.2" fill="none" stroke={p.line} strokeWidth="0.9" strokeLinejoin="round" />
-    </svg>
-  );
+// small envelope for a calendar cell or the legend
+export function MiniEnvelope({ color, open }: { color: Member['color']; open?: boolean }) {
+  return <img className="mini-env" src={envUrl(color, !!open, true)} width={20} alt="" aria-hidden="true" draggable={false} />;
 }
 
 function useEscape(fn: () => void) {

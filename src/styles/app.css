@@ -542,3 +542,9 @@ html, body { touch-action: manipulation; }
 .pcard b { font-size: 16px; font-weight: 600; color: #4B4F5A; }
 .pcard .pc-nick { margin-top: -6px; font-size: 13px; color: #656975; }
 .pcard .pc-b { font-size: 12px; color: #9295A0; }
+
+/* flat pastel envelopes: closed = unread, open = read */
+.envelope { width: 110px; height: auto; filter: none; }
+.mini-env { width: 20px; height: auto; display: inline-block; }
+.cell-letter.unread::after { display: none; }
+.legend .mini-env { width: 16px; vertical-align: -3px; }
