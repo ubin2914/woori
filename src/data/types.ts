@@ -1,0 +1,17 @@
+import type { Ym, Ymd } from '../lib/date';
+import type { AnnivPrefs } from '../lib/anniversaries';
+
+export type Role = 'A' | 'B';
+export type PersonColor = 'pink' | 'blue';
+export interface Member { id: string; role: Role; name: string; nickname: string; birthday: Ymd | null; color: PersonColor; avatar: string | null }
+export interface Couple { startedOn: Ymd; annivPrefs: AnnivPrefs }
+export type Visibility = 'private' | 'shared';
+export interface CalEvent {
+  id: string; authorId: string; title: string; memo: string; visibility: Visibility;
+  allDay: boolean; startDate: Ymd; endDate: Ymd; startTime: string | null; endTime: string | null;
+}
+export type RequestStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled';
+export interface DateRequest { id: string; date: Ymd; requesterId: string; status: RequestStatus; respondedBy: string | null }
+export interface Unavailable { userId: string; date: Ymd }
+export interface Wish { id: string; month: Ym; authorId: string; text: string; done: boolean }
+export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish: boolean; anniversary: boolean; offsets: number[] }

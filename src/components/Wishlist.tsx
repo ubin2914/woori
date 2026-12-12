@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { Check, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
+import { memberById, useStore } from '../data/store';
+import { MONTH_EN } from '../lib/date';
+
+export function Wishlist() {
+  const s = useStore();
+  const [text, setText] = useState('');
+  const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
+  const items = s.wishes.filter((w) => w.month === s.month);
+  const undone = items.filter((w) => !w.done).length;
+  const [, m] = s.month.split('-').map(Number);
+
+  const add = () => { const t = text.trim(); if (!t) return; s.addWish(t); setText(''); };
+
+  return (
+    <section className="sec" id="wishlist" aria-label="위시리스트">
+      <div className="sec-h"><h2>{MONTH_EN[m - 1]} Wishlist</h2><span className="muted small">{m}월에 하고 싶은 것</span></div>
+      <form className="wish-in" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="먹고 싶은 것, 가고 싶은 곳, 하고 싶은 일" maxLength={80} enterKeyHint="done" />
+        <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim()}><Plus /></button>
+      </form>
+      {items.length === 0 ? <p className="muted small">이달의 위시가 아직 없어요</p> : (
+        <ul className="rows wishes">
+          {items.map((w) => {
+            const a = memberById(s, w.authorId);
+            if (edit?.id === w.id) return (
+              <li key={w.id}><form className="wish-edit" onSubmit={(e) => { e.preventDefault(); if (edit.text.trim()) s.editWish(w.id, edit.text.trim()); setEdit(null); }}>
+                <input className="input" value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} autoFocus maxLength={80} />
+                <button className="icon-btn" type="submit" aria-label="저장"><Check /></button>
+                <button className="icon-btn" type="button" aria-label="삭제" onClick={() => { s.deleteWish(w.id); setEdit(null); }}><Trash2 /></button>
+                <button className="icon-btn" type="button" aria-label="취소" onClick={() => setEdit(null)}><X /></button>
+              </form></li>
+            );
+            return (
+              <li key={w.id} className={w.done ? 'done' : ''}>
+                <button className="wish" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done}>
+                  <i className={`dot ${a.color}`} aria-label={a.nickname || a.name} />
+                  <span>{w.text}</span>
+                </button>
+                <button className="more" onClick={() => setEdit({ id: w.id, text: w.text })} aria-label="수정 또는 삭제"><MoreHorizontal /></button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {undone > 0 && <button className="btn ghost" style={{ marginTop: 8 }} onClick={() => { const n = s.carryOver(); s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
+    </section>
+  );
+}

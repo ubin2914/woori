@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'react';
+import { useStore } from './data/store';
+import { Header, Hero, NextDate, Upcoming } from './components/Top';
+import { Calendar } from './components/Calendar';
+import { Wishlist } from './components/Wishlist';
+import { DaySheet } from './components/DaySheet';
+import { EventEditor } from './components/EventEditor';
+import { Settings } from './components/Settings';
+
+export default function App() {
+  const sheet = useStore((s) => s.sheet);
+  const toast = useStore((s) => s.toast);
+  const [online, setOnline] = useState(navigator.onLine);
+  // Deep links from notifications: ?date=YYYY-MM-DD opens that day, ?month=YYYY-MM&wish=1 scrolls to the wishlist.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const d = q.get('date'), m = q.get('month');
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) useStore.getState().openDay(d);
+    else if (m && /^\d{4}-\d{2}$/.test(m)) { useStore.getState().setMonth(m); if (q.has('wish')) setTimeout(() => document.getElementById('wishlist')?.scrollIntoView(), 50); }
+    if (d || m) history.replaceState(null, '', location.pathname);
+  }, []);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    addEventListener('online', on); addEventListener('offline', off);
+    return () => { removeEventListener('online', on); removeEventListener('offline', off); };
+  }, []);
+  return (
+    <main className="app">
+      {!online && <div className="offline" role="status">인터넷 연결이 끊겼어요. 연결되면 다시 저장할 수 있어요.</div>}
+      <Header />
+      <Hero />
+      <NextDate />
+      <Upcoming />
+      <Calendar />
+      <Wishlist />
+      {sheet === 'day' && <DaySheet />}
+      {sheet === 'event' && <EventEditor />}
+      {sheet === 'settings' && <Settings />}
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </main>
+  );
+}

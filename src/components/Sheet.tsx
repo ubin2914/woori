@@ -1,0 +1,41 @@
+import { useEffect, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+
+export function Sheet({ title, onClose, children, full, aside }: { title: ReactNode; onClose(): void; children: ReactNode; full?: boolean; aside?: ReactNode }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', k);
+    document.body.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; };
+  }, [onClose]);
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className={`sheet${full ? ' full' : ''}`} role="dialog" aria-modal="true">
+        <div className="sheet-in">
+          <div className="grab" />
+          <div className="sheet-h">
+            <h3>{title}</h3>
+            <div style={{ display: 'flex', gap: 8 }}>{aside}<button className="icon-btn" onClick={onClose} aria-label="닫기"><X /></button></div>
+          </div>
+          {children}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function Confirm({ text, actions, onClose }: { text: string; actions: { label: string; onClick(): void; tone?: string }[]; onClose(): void }) {
+  return (
+    <>
+      <div className="scrim top" onClick={onClose} />
+      <div className="modal" role="alertdialog" aria-modal="true">
+        <p>{text}</p>
+        <div className="acts">
+          {actions.map((a) => <button key={a.label} className={`btn block ${a.tone ?? ''}`} onClick={a.onClick}>{a.label}</button>)}
+          <button className="btn ghost block" onClick={onClose}>그대로 두기</button>
+        </div>
+      </div>
+    </>
+  );
+}
