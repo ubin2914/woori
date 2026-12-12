@@ -21,10 +21,10 @@ export function EventEditor() {
   const mine = !ex || ex.authorId === s.meId;
   const err = !title.trim() ? '제목을 적어 주세요' : end < start ? '끝나는 날이 시작보다 빨라요' : '';
 
-  const save = () => {
+  const save = async () => {
     if (err) return s.showToast(err);
-    s.saveEvent({ id: ex?.id, title: title.trim(), memo, visibility: vis, allDay, startDate: start, endDate: end, startTime: allDay ? null : st, endTime: allDay || !et ? null : et });
-    s.showToast('저장했어요'); s.closeSheet();
+    const done = await s.saveEvent({ id: ex?.id, title: title.trim(), memo, visibility: vis, allDay, startDate: start, endDate: end, startTime: allDay ? null : st, endTime: allDay || !et ? null : et });
+    if (done) { s.showToast('저장했어요'); s.closeSheet(); }
   };
 
   return (
@@ -51,10 +51,10 @@ export function EventEditor() {
           <label className="field"><span>끝 시각 (선택)</span><input className="input" type="time" value={et} onChange={(e) => setEt(e.target.value)} /></label>
         </div>}
         <label className="field"><span>메모 (선택)</span><textarea className="input" value={memo} onChange={(e) => setMemo(e.target.value)} maxLength={500} /></label>
-        <button className="btn block accent" type="submit">저장</button>
+        <button className="btn block accent" type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
         {ex && ex.authorId === s.meId && <button type="button" className="btn ghost block" onClick={() => setDel(true)}>일정 삭제</button>}
       </form>
-      {del && <Confirm text="이 일정을 삭제할까요?" actions={[{ label: '삭제', tone: 'pinkt', onClick: () => { s.deleteEvent(ex!.id); setDel(false); s.closeSheet(); } }]} onClose={() => setDel(false)} />}
+      {del && <Confirm text="이 일정을 삭제할까요?" actions={[{ label: '삭제', tone: 'pinkt', onClick: async () => { setDel(false); if (await s.deleteEvent(ex!.id)) s.closeSheet(); } }]} onClose={() => setDel(false)} />}
     </Sheet>
   );
 }

@@ -1,17 +1,19 @@
-// Phase 1: in-memory sample data. Phase 2 replaces the actions with Supabase calls
-// and keeps the same shape, so components don't change.
+// App state. With Supabase keys configured every write goes to the database first and the
+// screen only changes after the server confirms it; without keys it runs on sample data.
 import { create } from 'zustand';
-import { addDays, todaySeoul, ymOf, addMonths, type Ym, type Ymd } from '../lib/date';
+import type { RealtimeChannel, Session } from '@supabase/supabase-js';
+import { DEMO } from '../config';
+import { sb, errText } from '../lib/supabase';
+import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
 import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish } from './types';
+import { demoData, demoId } from './demo';
 
-const T = todaySeoul();
-const uid = () => Math.random().toString(36).slice(2, 10);
-
-const A: Member = { id: 'a', role: 'A', name: '지민', nickname: '민', birthday: '1999-03-21', color: 'pink', avatar: null };
-const B: Member = { id: 'b', role: 'B', name: '현우', nickname: '우', birthday: '1998-08-02', color: 'blue', avatar: null };
+export type Phase = 'loading' | 'signedOut' | 'noCouple' | 'ready';
 
 interface State {
+  phase: Phase;
   meId: string;
+  coupleId: string;
   members: Member[];
   couple: Couple;
   events: CalEvent[];
@@ -19,6 +21,7 @@ interface State {
   unavailable: Unavailable[];
   wishes: Wish[];
   notif: NotifPrefs;
+  busy: boolean;
   // ui
   month: Ym;
   selected: Ymd | null;
@@ -26,94 +29,227 @@ interface State {
   editingId: string | null;
   toast: string | null;
 }
+type EventInput = Omit<CalEvent, 'id' | 'authorId' | 'version'> & { id?: string };
 interface Actions {
+  init(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; closeSheet(): void;
-  openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void; switchMe(): void;
-  saveEvent(e: Omit<CalEvent, 'id' | 'authorId'> & { id?: string }): void; deleteEvent(id: string): void;
-  requestDate(d: Ymd): string | null; respond(id: string, accept: boolean): void; cancelRequest(id: string): void;
-  setUnavailable(d: Ymd, on: boolean): void;
-  addWish(text: string): void; toggleWish(id: string): void; editWish(id: string, text: string): void; deleteWish(id: string): void; carryOver(): number;
-  updateMember(id: string, p: Partial<Member>): void; updateCouple(p: Partial<Couple>): void; updateNotif(p: Partial<NotifPrefs>): void;
+  openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
+  saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
+  requestDate(d: Ymd): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
+  addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
+  deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
+  updateMember(p: Partial<Pick<Member, 'name' | 'nickname' | 'birthday'>>): Promise<boolean>; setMyColor(c: Member['color']): Promise<boolean>;
+  uploadAvatar(f: File): Promise<boolean>;
+  updateCouple(p: Partial<Couple>): Promise<boolean>; updateNotif(p: Partial<NotifPrefs>): Promise<boolean>;
 }
 
 export const live = (r: DateRequest) => r.status === 'pending' || r.status === 'confirmed';
 
-export const useStore = create<State & Actions>((set, get) => ({
-  meId: 'a',
-  members: [A, B],
-  couple: { startedOn: addDays(T, -559), annivPrefs: {} },
-  events: [
-    { id: uid(), authorId: 'a', title: '필라테스', memo: '', visibility: 'private', allDay: false, startDate: addDays(T, 2), endDate: addDays(T, 2), startTime: '19:00', endTime: '20:00' },
-    { id: uid(), authorId: 'b', title: '부산 출장', memo: '', visibility: 'shared', allDay: true, startDate: addDays(T, 4), endDate: addDays(T, 6), startTime: null, endTime: null },
-    { id: uid(), authorId: 'a', title: '친구 결혼식', memo: '', visibility: 'shared', allDay: false, startDate: addDays(T, 9), endDate: addDays(T, 9), startTime: '12:30', endTime: null },
-    { id: uid(), authorId: 'b', title: '치과', memo: '', visibility: 'private', allDay: false, startDate: addDays(T, 3), endDate: addDays(T, 3), startTime: '10:00', endTime: null },
-  ],
-  requests: [
-    { id: uid(), date: addDays(T, 7), requesterId: 'b', status: 'confirmed', respondedBy: 'a' },
-    { id: uid(), date: addDays(T, 11), requesterId: 'a', status: 'pending', respondedBy: null },
-    { id: uid(), date: addDays(T, 13), requesterId: 'b', status: 'pending', respondedBy: null },
-  ],
-  unavailable: [{ userId: 'b', date: addDays(T, 5) }, { userId: 'a', date: addDays(T, 16) }],
-  wishes: [
-    { id: uid(), month: ymOf(T), authorId: 'a', text: '성수동 새로 생긴 베이글집', done: true },
-    { id: uid(), month: ymOf(T), authorId: 'b', text: '크리스마스 마켓 구경', done: false },
-    { id: uid(), month: ymOf(T), authorId: 'a', text: '같이 뜨개질 배워보기', done: false },
-  ],
-  notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
+// ── row mapping ──
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: r.title, memo: r.memo, visibility: r.visibility, allDay: r.all_day, startDate: r.start_date, endDate: r.end_date, startTime: r.start_time?.slice(0, 5) ?? null, endTime: r.end_time?.slice(0, 5) ?? null, version: r.version });
+const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by });
+const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
+const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
-  month: ymOf(T), selected: null, sheet: null, editingId: null, toast: null,
+async function signedUrl(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await sb.storage.from('avatars').createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
 
-  setMonth: (month) => set({ month }),
-  goToday: () => set({ month: ymOf(todaySeoul()) }),
-  openDay: (d) => set({ selected: d, sheet: 'day', month: ymOf(d) }),
-  closeSheet: () => set((s) => ({ sheet: s.sheet === 'event' && s.selected ? 'day' : null, editingId: null })),
-  openEvent: (id) => set({ sheet: 'event', editingId: id }),
-  openSettings: () => set({ sheet: 'settings' }),
-  showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2600); },
-  switchMe: () => set((s) => ({ meId: s.meId === 'a' ? 'b' : 'a' })),
+let channel: RealtimeChannel | null = null;
+const demoStore = demoData();
 
-  saveEvent: (e) => set((s) => {
-    if (e.id) return { events: s.events.map((x) => (x.id === e.id ? { ...x, ...e, id: x.id } : x)) };
-    return { events: [...s.events, { ...e, id: uid(), authorId: s.meId }] };
-  }),
-  deleteEvent: (id) => set((s) => ({ events: s.events.filter((x) => x.id !== id) })),
+export const useStore = create<State & Actions>((set, get) => {
+  const ok = <T,>(r: { error: unknown; data?: T | null }) => { if (r.error) throw r.error; return r.data as T; };
 
-  requestDate: (d) => {
-    const s = get();
-    if (d < todaySeoul()) return '지난 날짜에는 요청할 수 없어요';
-    if (s.unavailable.some((u) => u.date === d)) return '못 만나는 날이에요';
-    if (s.requests.some((r) => r.date === d && live(r))) return '이미 요청이 있어요';
-    set({ requests: [...s.requests, { id: uid(), date: d, requesterId: s.meId, status: 'pending', respondedBy: null }] });
-    return null;
-  },
-  respond: (id, accept) => set((s) => ({ requests: s.requests.map((r) => (r.id === id && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: s.meId } : r)) })),
-  cancelRequest: (id) => set((s) => ({ requests: s.requests.map((r) => (r.id === id && live(r) ? { ...r, status: 'cancelled' } : r)) })),
-  setUnavailable: (d, on) => set((s) => ({
-    unavailable: on ? [...s.unavailable.filter((u) => !(u.userId === s.meId && u.date === d)), { userId: s.meId, date: d }]
-      : s.unavailable.filter((u) => !(u.userId === s.meId && u.date === d)),
-  })),
+  /** Run a write; on failure show why and reload so the screen matches the server. */
+  async function act(fn: () => Promise<void>, reload: () => Promise<void> = async () => {}): Promise<boolean> {
+    set({ busy: true });
+    try { await fn(); await reload(); return true; }
+    catch (e) { get().showToast(errText(e)); await reload().catch(() => {}); return false; }
+    finally { set({ busy: false }); }
+  }
 
-  addWish: (text) => set((s) => ({ wishes: [...s.wishes, { id: uid(), month: s.month, authorId: s.meId, text, done: false }] })),
-  toggleWish: (id) => set((s) => ({ wishes: s.wishes.map((w) => (w.id === id ? { ...w, done: !w.done } : w)) })),
-  editWish: (id, text) => set((s) => ({ wishes: s.wishes.map((w) => (w.id === id ? { ...w, text } : w)) })),
-  deleteWish: (id) => set((s) => ({ wishes: s.wishes.filter((w) => w.id !== id) })),
-  carryOver: () => {
-    const s = get(); const next = addMonths(s.month, 1);
-    const n = s.wishes.filter((w) => w.month === s.month && !w.done).length;
-    set({ wishes: s.wishes.map((w) => (w.month === s.month && !w.done ? { ...w, month: next } : w)) });
-    return n;
-  },
+  // ── loaders (Supabase) ──
+  const range = () => { const g = monthGrid(get().month); return [g[0], g[41]] as const; };
+  async function loadEvents() {
+    const [a, b] = range();
+    const rows = ok<any[]>(await sb.from('events').select('*').lte('start_date', b).gte('end_date', a));
+    set({ events: rows.map(mEvent) });
+  }
+  async function loadRequests() { set({ requests: ok<any[]>(await sb.from('date_requests').select('*').in('status', ['pending', 'confirmed'])).map(mReq) }); }
+  async function loadUnavailable() { set({ unavailable: ok<any[]>(await sb.from('unavailable_days').select('user_id,date')).map((r) => ({ userId: r.user_id, date: r.date })) }); }
+  async function loadWishes() { set({ wishes: ok<any[]>(await sb.from('wishes').select('*').eq('month', get().month).order('created_at')).map(mWish) }); }
+  async function loadPeople() {
+    const c = ok<any>(await sb.from('couples').select('*').single());
+    const ms = ok<any[]>(await sb.from('members').select('*'));
+    const members = await Promise.all(ms.map(async (m): Promise<Member> => ({ id: m.user_id, role: m.role, name: m.name, nickname: m.nickname, birthday: m.birthday, color: m.color, avatar: await signedUrl(m.avatar_path) })));
+    set({ coupleId: c.id, couple: { startedOn: c.started_on, annivPrefs: c.anniv_prefs ?? {} }, members });
+  }
+  async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
+  async function loadAll() { await Promise.all([loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
 
-  updateMember: (id, p) => set((s) => {
-    let members = s.members.map((m) => (m.id === id ? { ...m, ...p } : m));
-    if (p.color) members = members.map((m) => (m.id === id ? m : { ...m, color: p.color === 'pink' ? 'blue' : 'pink' }));
-    return { members };
-  }),
-  updateCouple: (p) => set((s) => ({ couple: { ...s.couple, ...p } })),
-  updateNotif: (p) => set((s) => ({ notif: { ...s.notif, ...p } })),
-}));
+  function subscribe(coupleId: string) {
+    channel?.unsubscribe();
+    const f = `couple_id=eq.${coupleId}`;
+    const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
+    let ch = sb.channel(`couple:${coupleId}`);
+    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
+  }
 
-/** Events the current user is allowed to see. Phase 2: enforced by RLS instead. */
+  async function afterSession(session: Session | null) {
+    if (!session) { channel?.unsubscribe(); set({ phase: 'signedOut' }); return; }
+    set({ meId: session.user.id });
+    const me = await sb.from('members').select('couple_id').eq('user_id', session.user.id).maybeSingle();
+    if (me.error) { set({ phase: 'ready' }); get().showToast(errText(me.error)); return; }
+    if (!me.data) { set({ phase: 'noCouple' }); return; }
+    await loadAll();
+    const p = await sb.from('notification_prefs').select('*').maybeSingle();
+    if (p.data) set({ notif: mNotif(p.data) });
+    subscribe(me.data.couple_id);
+    set({ phase: 'ready' });
+  }
+
+  // demo helpers
+  const D = (mut: (d: typeof demoStore) => void) => async () => {
+    mut(demoStore);
+    const d = demoStore;
+    set({ members: [...d.members], couple: { ...d.couple }, events: [...d.events], requests: [...d.requests], unavailable: [...d.unavailable], wishes: [...d.wishes], notif: { ...d.notif } });
+  };
+
+  return {
+    phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
+    events: [], requests: [], unavailable: [], wishes: [], busy: false,
+    notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
+    month: ymOf(todaySeoul()), selected: null, sheet: null, editingId: null, toast: null,
+
+    async init() {
+      if (DEMO) { set({ ...demoStore, phase: 'ready' }); return; }
+      const { data } = await sb.auth.getSession();
+      await afterSession(data.session);
+      sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') afterSession(s); });
+      addEventListener('online', () => { if (get().phase === 'ready') loadAll().catch(() => {}); });
+    },
+    async signIn(email, pw) {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      return error ? (error.message.includes('Invalid') ? '이메일이나 비밀번호가 맞지 않아요' : errText(error)) : null;
+    },
+    async signOut() {
+      if (DEMO) return get().showToast('미리보기에서는 로그아웃이 없어요');
+      try {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+      } catch { /* push is optional */ }
+      await sb.auth.signOut();
+      set({ sheet: null, events: [], requests: [], unavailable: [], wishes: [], members: [] });
+    },
+
+    setMonth: (month) => { set({ month }); if (!DEMO && get().phase === 'ready') loadMonth().catch((e) => get().showToast(errText(e))); },
+    goToday: () => get().setMonth(ymOf(todaySeoul())),
+    openDay: (d) => { if (ymOf(d) !== get().month) get().setMonth(ymOf(d)); set({ selected: d, sheet: 'day' }); },
+    closeSheet: () => set((s) => ({ sheet: s.sheet === 'event' && s.selected ? 'day' : null, editingId: null })),
+    openEvent: (id) => set({ sheet: 'event', editingId: id }),
+    openSettings: () => set({ sheet: 'settings' }),
+    showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2800); },
+
+    saveEvent: (e) => DEMO ? act(D((d) => {
+      if (e.id) d.events = d.events.map((x) => (x.id === e.id ? { ...x, ...e, id: x.id, version: x.version + 1 } : x));
+      else d.events.push({ ...e, id: demoId(), authorId: d.meId, version: 1 });
+    })) : act(async () => {
+      const row = { title: e.title, memo: e.memo, visibility: e.visibility, all_day: e.allDay, start_date: e.startDate, end_date: e.endDate, start_time: e.startTime, end_time: e.endTime };
+      if (e.id) {
+        const v = get().events.find((x) => x.id === e.id)?.version;
+        const rows = ok<any[]>(await sb.from('events').update(row).eq('id', e.id).eq('version', v!).select('id'));
+        if (!rows.length) throw new Error('stale');
+      } else ok(await sb.from('events').insert({ ...row, couple_id: get().coupleId, author_id: get().meId }));
+    }, loadEvents),
+    deleteEvent: (id) => DEMO ? act(D((d) => { d.events = d.events.filter((x) => x.id !== id); }))
+      : act(async () => { const r = ok<any[]>(await sb.from('events').delete().eq('id', id).select('id')); if (!r.length) throw new Error('stale'); }, loadEvents),
+
+    requestDate: (date) => DEMO ? act(D((d) => {
+      if (date < todaySeoul()) throw new Error('past_date');
+      if (d.unavailable.some((u) => u.date === date)) throw new Error('unavailable');
+      if (d.requests.some((r) => r.date === date && live(r))) throw new Error('already_requested');
+      d.requests.push({ id: demoId(), date, requesterId: d.meId, status: 'pending', respondedBy: null });
+    })) : act(async () => { ok(await sb.rpc('request_date', { p_date: date })); }, loadRequests),
+    respond: (id, accept) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: d.meId } : r)); }))
+      : act(async () => { ok(await sb.rpc('respond_date', { p_id: id, p_accept: accept })); }, loadRequests),
+    cancelRequest: (id) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && live(r) ? { ...r, status: 'cancelled' } : r)); }))
+      : act(async () => { ok(await sb.rpc('cancel_date', { p_id: id })); }, loadRequests),
+    setUnavailable: (date, on) => DEMO ? act(D((d) => {
+      d.unavailable = d.unavailable.filter((u) => !(u.userId === d.meId && u.date === date));
+      if (on) d.unavailable.push({ userId: d.meId, date });
+    })) : act(async () => {
+      if (on) { const r = await sb.from('unavailable_days').insert({ user_id: get().meId, couple_id: get().coupleId, date }); if (r.error && r.error.code !== '23505') throw r.error; }
+      else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).eq('date', date));
+    }, loadUnavailable),
+
+    addWish: (text) => DEMO ? act(D((d) => { d.wishes.push({ id: demoId(), month: get().month, authorId: d.meId, text, done: false, version: 1 }); }))
+      : act(async () => { ok(await sb.from('wishes').insert({ couple_id: get().coupleId, author_id: get().meId, month: get().month, text })); }, loadWishes),
+    toggleWish: (id) => {
+      const w = get().wishes.find((x) => x.id === id)!;
+      return DEMO ? act(D((d) => { d.wishes = d.wishes.map((x) => (x.id === id ? { ...x, done: !x.done } : x)); }))
+        : act(async () => { const r = ok<any[]>(await sb.from('wishes').update({ done: !w.done, done_at: w.done ? null : new Date().toISOString() }).eq('id', id).eq('version', w.version).select('id')); if (!r.length) throw new Error('stale'); }, loadWishes);
+    },
+    editWish: (id, text) => {
+      const w = get().wishes.find((x) => x.id === id)!;
+      return DEMO ? act(D((d) => { d.wishes = d.wishes.map((x) => (x.id === id ? { ...x, text } : x)); }))
+        : act(async () => { const r = ok<any[]>(await sb.from('wishes').update({ text }).eq('id', id).eq('version', w.version).select('id')); if (!r.length) throw new Error('stale'); }, loadWishes);
+    },
+    deleteWish: (id) => DEMO ? act(D((d) => { d.wishes = d.wishes.filter((x) => x.id !== id); }))
+      : act(async () => { ok(await sb.from('wishes').delete().eq('id', id)); }, loadWishes),
+    async carryOver() {
+      const m = get().month; let n = 0;
+      const done = DEMO ? await act(D((d) => { const next = addMonths(m, 1); d.wishes = d.wishes.map((w) => (w.month === m && !w.done ? (n++, { ...w, month: next }) : w)); }))
+        : await act(async () => { n = ok<number>(await sb.rpc('carry_over_wishes', { p_month: m })); }, loadWishes);
+      return done ? n : null;
+    },
+
+    updateMember: (p) => DEMO ? act(D((d) => { d.members = d.members.map((m) => (m.id === d.meId ? { ...m, ...p } : m)); }))
+      : act(async () => { ok(await sb.from('members').update(p).eq('user_id', get().meId)); }, loadPeople),
+    setMyColor: (c) => DEMO ? act(D((d) => { d.members = d.members.map((m) => ({ ...m, color: m.id === d.meId ? c : c === 'pink' ? 'blue' : 'pink' })); }))
+      : act(async () => { ok(await sb.rpc('set_my_color', { p_color: c })); }, loadPeople),
+    uploadAvatar: (f) => act(async () => {
+      const blob = await shrink(f);
+      if (DEMO) { const u = URL.createObjectURL(blob); demoStore.members = demoStore.members.map((m) => (m.id === demoStore.meId ? { ...m, avatar: u } : m)); set({ members: demoStore.members }); return; }
+      const path = `${get().coupleId}/${get().meId}.jpg`;
+      ok(await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+      ok(await sb.from('members').update({ avatar_path: path }).eq('user_id', get().meId));
+    }, DEMO ? async () => {} : loadPeople),
+    updateCouple: (p) => DEMO ? act(D((d) => { d.couple = { ...d.couple, ...p }; }))
+      : act(async () => {
+        const row: Record<string, unknown> = {};
+        if (p.startedOn) row.started_on = p.startedOn;
+        if (p.annivPrefs) row.anniv_prefs = p.annivPrefs;
+        ok(await sb.from('couples').update(row).eq('id', get().coupleId));
+      }, loadPeople),
+    updateNotif: (p) => {
+      const n = { ...get().notif, ...p };
+      return DEMO ? act(D((d) => { d.notif = n; }))
+        : act(async () => {
+          ok(await sb.from('notification_prefs').upsert({ user_id: get().meId, all_on: n.all, date_on: n.date, shared_on: n.shared, wish_on: n.wish, anniversary_on: n.anniversary, anniversary_offsets: n.offsets }));
+          set({ notif: n });
+        });
+    },
+  };
+});
+
+/** Resize to at most 512px and re-encode as JPEG before upload. */
+async function shrink(f: File): Promise<Blob> {
+  const img = await createImageBitmap(f);
+  const s = Math.min(1, 512 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', 0.85));
+}
+
+/** Events the current user may see. With Supabase the database already filters private events. */
 export const visibleEvents = (s: State) => s.events.filter((e) => e.visibility === 'shared' || e.authorId === s.meId);
-export const memberById = (s: State, id: string) => s.members.find((m) => m.id === id)!;
+export const memberById = (s: State, id: string) => s.members.find((m) => m.id === id) ?? s.members[0];
 export type { State };

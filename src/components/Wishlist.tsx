@@ -11,30 +11,30 @@ export function Wishlist() {
   const undone = items.filter((w) => !w.done).length;
   const [, m] = s.month.split('-').map(Number);
 
-  const add = () => { const t = text.trim(); if (!t) return; s.addWish(t); setText(''); };
+  const add = async () => { const t = text.trim(); if (!t) return; if (await s.addWish(t)) setText(''); };
 
   return (
     <section className="sec" id="wishlist" aria-label="위시리스트">
       <div className="sec-h"><h2>{MONTH_EN[m - 1]} Wishlist</h2><span className="muted small">{m}월에 하고 싶은 것</span></div>
       <form className="wish-in" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="먹고 싶은 것, 가고 싶은 곳, 하고 싶은 일" maxLength={80} enterKeyHint="done" />
-        <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim()}><Plus /></button>
+        <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
       </form>
       {items.length === 0 ? <p className="muted small">이달의 위시가 아직 없어요</p> : (
         <ul className="rows wishes">
           {items.map((w) => {
             const a = memberById(s, w.authorId);
             if (edit?.id === w.id) return (
-              <li key={w.id}><form className="wish-edit" onSubmit={(e) => { e.preventDefault(); if (edit.text.trim()) s.editWish(w.id, edit.text.trim()); setEdit(null); }}>
+              <li key={w.id}><form className="wish-edit" onSubmit={async (e) => { e.preventDefault(); if (edit.text.trim() && !(await s.editWish(w.id, edit.text.trim()))) return; setEdit(null); }}>
                 <input className="input" value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} autoFocus maxLength={80} />
                 <button className="icon-btn" type="submit" aria-label="저장"><Check /></button>
-                <button className="icon-btn" type="button" aria-label="삭제" onClick={() => { s.deleteWish(w.id); setEdit(null); }}><Trash2 /></button>
+                <button className="icon-btn" type="button" aria-label="삭제" onClick={async () => { if (await s.deleteWish(w.id)) setEdit(null); }}><Trash2 /></button>
                 <button className="icon-btn" type="button" aria-label="취소" onClick={() => setEdit(null)}><X /></button>
               </form></li>
             );
             return (
               <li key={w.id} className={w.done ? 'done' : ''}>
-                <button className="wish" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done}>
+                <button className="wish" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done} disabled={s.busy}>
                   <i className={`dot ${a.color}`} aria-label={a.nickname || a.name} />
                   <span>{w.text}</span>
                 </button>
@@ -44,7 +44,7 @@ export function Wishlist() {
           })}
         </ul>
       )}
-      {undone > 0 && <button className="btn ghost" style={{ marginTop: 8 }} onClick={() => { const n = s.carryOver(); s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
+      {undone > 0 && <button className="btn ghost" style={{ marginTop: 8 }} disabled={s.busy} onClick={async () => { const n = await s.carryOver(); if (n !== null) s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
     </section>
   );
 }

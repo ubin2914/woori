@@ -196,3 +196,10 @@ button.next:active { box-shadow: var(--pressed); }
 .guide { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .dev { display: grid; gap: 4px; justify-items: start; margin-top: 12px; padding-top: 12px; }
 .seg .dot { vertical-align: 1px; margin-right: 4px; }
+
+/* login */
+.login { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 4px; }
+.login h1 { margin: 8px 0 0; font-size: 26px; font-weight: 400; color: var(--strong); }
+.login .form { text-align: left; margin-top: 28px; }
+.login-logo { width: 120px; margin: 0 auto; }
+.err { margin: 0; color: var(--pinkInk); font-size: 14px; }

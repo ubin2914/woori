@@ -25,26 +25,26 @@ export function DaySheet() {
   const markOff = () => {
     if (req?.status === 'confirmed') return setAsk('confirmed');
     if (req?.status === 'pending') return setAsk(req.requesterId === me ? 'pendingMine' : 'pendingTheirs');
-    s.setUnavailable(d, true);
+    void s.setUnavailable(d, true);
   };
-  const request = () => { const err = s.requestDate(d); s.showToast(err ?? `${partner.nickname || partner.name}에게 보고 싶다고 보냈어요`); };
+  const request = async () => { if (await s.requestDate(d)) s.showToast(`${partner.nickname || partner.name}에게 보고 싶다고 보냈어요`); };
 
   let panel;
   if (req?.status === 'confirmed') {
     panel = (<><div className="st"><span className="tag purple">데이트 확정</span><span className="muted small">둘 다 보고 싶은 날이에요</span></div>
-      <button className="btn block" onClick={() => s.cancelRequest(req.id)}>데이트 취소</button></>);
+      <button disabled={s.busy} className="btn block" onClick={() => s.cancelRequest(req.id)}>데이트 취소</button></>);
   } else if (req?.status === 'pending' && req.requesterId === me) {
     panel = (<><div className="st"><span className="tag wait">응답 대기</span><span className="muted small">{partner.nickname || partner.name}의 답을 기다리는 중</span></div>
-      <button className="btn block" onClick={() => s.cancelRequest(req.id)}>요청 취소</button></>);
+      <button disabled={s.busy} className="btn block" onClick={() => s.cancelRequest(req.id)}>요청 취소</button></>);
   } else if (req?.status === 'pending') {
     const who = memberById(s, req.requesterId);
     panel = (<><div className="st"><span className="tag wait">요청 받음</span><span className="small">{josa(who.nickname || who.name, '이', '가')} 이날 보고 싶대요</span></div>
-      <div className="two-btn"><button className="btn accent" onClick={() => s.respond(req.id, true)}>나도 보고 싶어</button><button className="btn" onClick={() => s.respond(req.id, false)}>다른 날 만나자</button></div></>);
+      <div className="two-btn"><button disabled={s.busy} className="btn accent" onClick={() => s.respond(req.id, true)}>나도 보고 싶어</button><button disabled={s.busy} className="btn" onClick={() => s.respond(req.id, false)}>다른 날 만나자</button></div></>);
   } else {
     const blocked = info.unavailableBy.length > 0 || past;
     panel = (<>
       {info.unavailableBy.length > 0 && <div className="st"><span className="tag off">못 만나는 날</span><span className="muted small">{myOff && partnerOff ? '둘 다 안 돼요' : myOff ? '내가 안 되는 날' : `${josa(partner.nickname || partner.name, '이', '가')} 안 되는 날`}</span></div>}
-      <button className="btn block pinkt" disabled={blocked} onClick={request}>이날 보고 싶어</button></>);
+      <button className="btn block pinkt" disabled={blocked || s.busy} onClick={request}>이날 보고 싶어</button></>);
   }
 
   return (
@@ -69,16 +69,17 @@ export function DaySheet() {
       )}
 
       <div className="day-acts">
-        <button className="btn" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        {myOff ? <button className="btn" onClick={() => s.setUnavailable(d, false)}>못 만나 해제</button>
-          : <button className="btn" onClick={markOff} disabled={past}>이날은 못 만나</button>}
+        <button disabled={s.busy} className="btn" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
+        {myOff ? <button disabled={s.busy} className="btn" onClick={() => s.setUnavailable(d, false)}>못 만나 해제</button>
+          : <button className="btn" onClick={markOff} disabled={past || s.busy}>이날은 못 만나</button>}
       </div>
 
       {ask && <Confirm
         text={ask === 'confirmed' ? '이날은 데이트가 확정돼 있어요. 데이트를 취소하고 못 만나는 날로 바꿀까요?' : ask === 'pendingMine' ? '보낸 데이트 요청이 있어요. 요청을 취소하고 못 만나는 날로 바꿀까요?' : '받은 데이트 요청이 있어요. 요청을 거절하고 못 만나는 날로 바꿀까요?'}
-        actions={[{ label: ask === 'confirmed' ? '데이트 취소하고 바꾸기' : ask === 'pendingMine' ? '요청 취소하고 바꾸기' : '거절하고 바꾸기', tone: 'pinkt', onClick: () => {
-          if (ask === 'pendingTheirs') s.respond(req!.id, false); else s.cancelRequest(req!.id);
-          s.setUnavailable(d, true); setAsk(null);
+        actions={[{ label: ask === 'confirmed' ? '데이트 취소하고 바꾸기' : ask === 'pendingMine' ? '요청 취소하고 바꾸기' : '거절하고 바꾸기', tone: 'pinkt', onClick: async () => {
+          const done = ask === 'pendingTheirs' ? await s.respond(req!.id, false) : await s.cancelRequest(req!.id);
+          if (done) await s.setUnavailable(d, true);
+          setAsk(null);
         } }]}
         onClose={() => setAsk(null)} />}
     </Sheet>

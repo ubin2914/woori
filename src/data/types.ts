@@ -8,10 +8,10 @@ export interface Couple { startedOn: Ymd; annivPrefs: AnnivPrefs }
 export type Visibility = 'private' | 'shared';
 export interface CalEvent {
   id: string; authorId: string; title: string; memo: string; visibility: Visibility;
-  allDay: boolean; startDate: Ymd; endDate: Ymd; startTime: string | null; endTime: string | null;
+  allDay: boolean; startDate: Ymd; endDate: Ymd; startTime: string | null; endTime: string | null; version: number;
 }
 export type RequestStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled';
 export interface DateRequest { id: string; date: Ymd; requesterId: string; status: RequestStatus; respondedBy: string | null }
 export interface Unavailable { userId: string; date: Ymd }
-export interface Wish { id: string; month: Ym; authorId: string; text: string; done: boolean }
+export interface Wish { id: string; month: Ym; authorId: string; text: string; done: boolean; version: number }
 export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish: boolean; anniversary: boolean; offsets: number[] }

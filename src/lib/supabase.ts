@@ -1,0 +1,20 @@
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_KEY, SUPABASE_URL, DEMO } from '../config';
+
+export const sb = DEMO ? (null as never) : createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+const MESSAGES: Record<string, string> = {
+  already_requested: '이미 이 날짜에 요청이 있어요',
+  past_date: '지난 날짜에는 요청할 수 없어요',
+  unavailable: '못 만나는 날이라 요청할 수 없어요',
+  stale: '상대가 먼저 바꿨어요. 최신 상태로 다시 불러왔어요',
+  not_member: '연결된 커플 계정이 아니에요',
+};
+export function errText(e: unknown): string {
+  const msg = (e as { message?: string })?.message ?? '';
+  for (const k in MESSAGES) if (msg.includes(k)) return MESSAGES[k];
+  if (!navigator.onLine || /fetch|network/i.test(msg)) return '인터넷 연결을 확인해 주세요. 저장하지 못했어요';
+  return '저장하지 못했어요. 다시 시도해 주세요';
+}

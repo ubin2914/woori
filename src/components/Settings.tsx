@@ -4,7 +4,6 @@ import { useStore } from '../data/store';
 import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
-import { josa } from '../lib/josa';
 
 const Row = ({ label, sub, children }: { label: string; sub?: string; children: ReactNode }) => (
   <div className="set-row"><div><div>{label}</div>{sub && <div className="muted small">{sub}</div>}</div>{children}</div>
@@ -14,20 +13,24 @@ const Toggle = ({ on, set, label, disabled }: { on: boolean; set(v: boolean): vo
 );
 
 function Person({ m, editable }: { m: Member; editable: boolean }) {
-  const up = useStore((s) => s.updateMember);
-  const [img, setImg] = useState<string | null>(m.avatar);
+  const s = useStore();
+  const [name, setName] = useState(m.name);
+  const [nick, setNick] = useState(m.nickname);
+  const [bday, setBday] = useState(m.birthday ?? '');
+  const dirty = name !== m.name || nick !== m.nickname || (bday || null) !== m.birthday;
   return (
     <div className="person">
-      <label className={`avatar ${m.color}`} aria-label="프로필 사진 바꾸기">
-        {img ? <img src={img} alt="" /> : <span>{(m.nickname || m.name).slice(0, 1)}</span>}
-        {editable && <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { const u = URL.createObjectURL(f); setImg(u); up(m.id, { avatar: u }); } }} />}
+      <label className={`avatar ${m.color}`} aria-label={editable ? '프로필 사진 바꾸기' : undefined}>
+        {m.avatar ? <img src={m.avatar} alt="" /> : <span>{(m.nickname || m.name || '?').slice(0, 1)}</span>}
+        {editable && <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) s.uploadAvatar(f).then((ok) => ok && s.showToast('사진을 바꿨어요')); }} />}
       </label>
       <div className="person-f">
         <div className="two">
-          <label className="field"><span>이름</span><input className="input" value={m.name} disabled={!editable} onChange={(e) => up(m.id, { name: e.target.value })} maxLength={12} /></label>
-          <label className="field"><span>애칭</span><input className="input" value={m.nickname} disabled={!editable} onChange={(e) => up(m.id, { nickname: e.target.value })} maxLength={12} /></label>
+          <label className="field"><span>이름</span><input className="input" value={name} disabled={!editable} onChange={(e) => setName(e.target.value)} maxLength={12} /></label>
+          <label className="field"><span>애칭</span><input className="input" value={nick} disabled={!editable} onChange={(e) => setNick(e.target.value)} maxLength={12} /></label>
         </div>
-        <label className="field"><span>생일</span><input className="input" type="date" value={m.birthday ?? ''} disabled={!editable} onChange={(e) => up(m.id, { birthday: e.target.value || null })} /></label>
+        <label className="field"><span>생일</span><input className="input" type="date" value={bday} disabled={!editable} onChange={(e) => setBday(e.target.value)} /></label>
+        {editable && dirty && <button className="btn accent" disabled={s.busy} onClick={async () => { if (await s.updateMember({ name: name.trim(), nickname: nick.trim(), birthday: bday || null })) s.showToast('저장했어요'); }}>저장</button>}
       </div>
     </div>
   );
@@ -47,17 +50,17 @@ export function Settings() {
     <Sheet title="설정" onClose={s.closeSheet} full>
       <div className="set">
         <h4>나</h4>
-        <Person m={me} editable />
+        <Person key={me.id + me.name + me.nickname + me.birthday} m={me} editable />
         <h4>{other.nickname || other.name}</h4>
-        <Person m={other} editable={false} />
+        <Person key={other.id + other.name + other.nickname + other.birthday} m={other} editable={false} />
         <p className="muted small">상대 정보는 상대가 직접 바꿀 수 있어요.</p>
 
         <h4>우리</h4>
-        <label className="field"><span>사귀기 시작한 날</span><input className="input" type="date" value={s.couple.startedOn} onChange={(e) => e.target.value && s.updateCouple({ startedOn: e.target.value })} /></label>
+        <label className="field"><span>사귀기 시작한 날</span><input className="input" type="date" defaultValue={s.couple.startedOn} key={s.couple.startedOn} onBlur={(e) => e.target.value && e.target.value !== s.couple.startedOn && s.updateCouple({ startedOn: e.target.value })} /></label>
         <div className="field"><span>내 색</span>
           <div className="seg" role="group">
-            <button aria-pressed={me.color === 'pink'} onClick={() => s.updateMember(me.id, { color: 'pink' })}><i className="dot pink" /> 핑크</button>
-            <button aria-pressed={me.color === 'blue'} onClick={() => s.updateMember(me.id, { color: 'blue' })}><i className="dot blue" /> 블루</button>
+            <button aria-pressed={me.color === 'pink'} disabled={s.busy} onClick={() => me.color !== 'pink' && s.setMyColor('pink')}><i className="dot pink" /> 핑크</button>
+            <button aria-pressed={me.color === 'blue'} disabled={s.busy} onClick={() => me.color !== 'blue' && s.setMyColor('blue')}><i className="dot blue" /> 블루</button>
           </div>
           <span className="muted small">상대는 다른 색으로 자동으로 바뀌어요</span>
         </div>
@@ -83,12 +86,8 @@ export function Settings() {
           <li>안드로이드: Chrome 메뉴(⋮) → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>.</li>
         </ol>
 
-        <button className="btn block" onClick={() => s.showToast('로그인은 Phase 2에서 연결돼요')}>로그아웃</button>
+        <button className="btn block" onClick={() => s.signOut()}>로그아웃</button>
 
-        <div className="dev">
-          <span className="muted small">미리보기 전용: 상대 입장에서 보기 (Phase 2에서 없어져요)</span>
-          <button className="btn ghost" onClick={s.switchMe}>{josa(other.nickname || other.name, '으로', '로')} 보기</button>
-        </div>
       </div>
     </Sheet>
   );
