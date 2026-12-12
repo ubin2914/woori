@@ -1,0 +1,126 @@
+// 우리 push sender. Called only by the database (row triggers via pg_net, and a daily pg_cron job)
+// with the shared x-push-secret header; never by the browser. Private events are never sent.
+// Copies of src/lib/{date,anniversaries,josa}.ts live next to this file (imports end in .ts for Deno).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import webpush from 'npm:web-push@3';
+import { addDays, parts, todaySeoul, weekday, type Ymd } from './date.ts';
+import { anniversariesBetween, type Anniversary } from './anniversaries.ts';
+import { josa } from './josa.ts';
+
+const SECRET = Deno.env.get('PUSH_SECRET') ?? '';
+const APP = 'https://ubin2914.github.io/woori/';
+webpush.setVapidDetails('mailto:noreply@woori.app', Deno.env.get('VAPID_PUBLIC')!, Deno.env.get('VAPID_PRIVATE')!);
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+type Pref = 'date_on' | 'shared_on' | 'wish_on' | 'anniversary_on';
+type Msg = { title: string; body: string; url: string; tag: string };
+type Member = { user_id: string; couple_id: string; name: string; nickname: string; birthday: string | null };
+
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const md = (d: Ymd) => { const [, m, day] = parts(d); return `${m}월 ${day}일`; };
+const mdw = (d: Ymd) => `${md(d)} (${WD[weekday(d)]})`;
+const nameOf = (m?: Member) => (m ? m.name || m.nickname || '상대' : '상대');
+const ida = (w: string) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? `${w}이에요` : `${w}예요`; };
+
+async function membersOf(coupleId: string): Promise<Member[]> {
+  const r = await db.from('members').select('user_id, couple_id, name, nickname, birthday').eq('couple_id', coupleId);
+  if (r.error) throw r.error;
+  return r.data as Member[];
+}
+
+/** Send to one user if their prefs allow it; drop subscriptions the push service says are gone. */
+async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
+  const p = (await db.from('notification_prefs').select('*').eq('user_id', userId).maybeSingle()).data;
+  if (p && (!p.all_on || p[pref] === false)) return 0;
+  if (offset !== undefined && !(p?.anniversary_offsets ?? [0, 1]).includes(offset)) return 0;
+  const subs = (await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId)).data ?? [];
+  let n = 0;
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 86400, urgency: 'normal' });
+      n++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('id', s.id);
+    }
+  }
+  return n;
+}
+
+/** Only once per (user, kind, ref). */
+async function once(userId: string, kind: string, ref: string) {
+  const r = await db.from('notification_log').insert({ user_id: userId, kind, ref_key: ref });
+  return !r.error;
+}
+
+async function onRow(table: string, op: string, row: any, old: any) {
+  if (table === 'date_requests') {
+    const ms = await membersOf(row.couple_id);
+    const by = (id: string) => ms.find((m) => m.user_id === id);
+    const url = `${APP}?date=${row.date}`;
+    if (op === 'INSERT' && row.status === 'pending') {
+      const to = ms.find((m) => m.user_id !== row.requester_id); if (!to) return 0;
+      return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)} · 편지를 열어 보세요`, url, tag: `req-${row.id}` });
+    }
+    if (op === 'UPDATE' && old?.status === 'pending' && (row.status === 'confirmed' || row.status === 'declined')) {
+      const who = nameOf(by(row.responded_by));
+      return row.status === 'confirmed'
+        ? sendTo(row.requester_id, 'date_on', { title: `${who}: 나도 보고 싶어`, body: `${md(row.date)} 데이트 확정`, url, tag: `req-${row.id}` })
+        : sendTo(row.requester_id, 'date_on', { title: `${who}: 다른 날 만날까?🥺`, body: `${md(row.date)} 요청`, url, tag: `req-${row.id}` });
+    }
+    return 0;
+  }
+  if (table === 'events' && op === 'INSERT') {
+    if (row.visibility !== 'shared') return 0; // private events never notify anyone
+    const ms = await membersOf(row.couple_id);
+    const to = ms.find((m) => m.user_id !== row.author_id); if (!to) return 0;
+    return sendTo(to.user_id, 'shared_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 일정을 추가했어요`, body: `${mdw(row.start_date)} · ${row.title}`, url: `${APP}?date=${row.start_date}`, tag: `ev-${row.id}` });
+  }
+  if (table === 'wishes' && op === 'INSERT') {
+    const ms = await membersOf(row.couple_id);
+    const to = ms.find((m) => m.user_id !== row.author_id); if (!to) return 0;
+    return sendTo(to.user_id, 'wish_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 위시리스트에 추가했어요`, body: row.text, url: `${APP}?month=${row.month}&wish=1`, tag: `wish-${row.id}` });
+  }
+  return 0;
+}
+
+/** Daily 09:00 Seoul: anniversaries today, tomorrow and in 7 days, per each member's chosen offsets. */
+async function daily() {
+  const today = todaySeoul();
+  const couples = (await db.from('couples').select('id, started_on, anniv_prefs')).data ?? [];
+  let n = 0;
+  for (const c of couples) {
+    const ms = await membersOf(c.id);
+    const inp = { startedOn: c.started_on, prefs: c.anniv_prefs ?? {}, birthdays: ms.map((m) => ({ name: m.nickname || m.name, date: m.birthday })) };
+    for (const off of [0, 1, 7]) {
+      const day = addDays(today, off);
+      for (const a of anniversariesBetween(inp, day, day) as Anniversary[]) {
+        if (a.kind === 'start' && a.date === c.started_on) continue; // the day they started is not a reminder
+        const ours = a.kind === 'hundred' || a.kind === 'year';
+        const title = off === 0 ? (ours ? `우리 오늘 ${ida(a.name)}!` : `오늘은 ${ida(a.name)}`) : off === 1 ? `내일은 ${ida(a.name)}` : `일주일 뒤 ${ida(a.name)}`;
+        for (const m of ms) {
+          if (!(await once(m.user_id, 'anniv', `${a.date}:${a.key}:${a.name}:${off}`))) continue;
+          n += await sendTo(m.user_id, 'anniversary_on', { title, body: mdw(a.date), url: `${APP}?date=${a.date}`, tag: `an-${a.date}-${a.key}` }, off);
+        }
+      }
+    }
+  }
+  return n;
+}
+
+/** Manual check: send a test push to one user id. */
+function test(userId: string) {
+  return sendTo(userId, 'date_on', { title: '우리', body: '알림이 잘 와요 💌', url: APP, tag: 'test' });
+}
+
+Deno.serve(async (req) => {
+  if (!SECRET || req.headers.get('x-push-secret') !== SECRET) return new Response('forbidden', { status: 403 });
+  try {
+    const b = await req.json();
+    const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : await onRow(b.table, b.op, b.record, b.old_record);
+    return Response.json({ sent });
+  } catch (e) {
+    console.error(e);
+    return Response.json({ error: String(e) }, { status: 500 });
+  }
+});

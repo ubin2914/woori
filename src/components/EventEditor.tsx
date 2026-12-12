@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { haptic } from '../lib/haptics';
 import { useStore } from '../data/store';
 import type { Visibility } from '../data/types';
 import { Confirm, Sheet } from './Sheet';
@@ -24,7 +25,7 @@ export function EventEditor() {
   const err = !title.trim() ? '제목을 적어 주세요' : end < start ? '끝나는 날이 시작보다 빨라요' : '';
 
   const save = async () => {
-    if (!title.trim()) { setWarn(true); setTimeout(() => setWarn(false), 400); return; }
+    if (!title.trim()) { haptic(2); setWarn(true); setTimeout(() => setWarn(false), 400); return; }
     if (err) return s.showToast(err);
     const done = await s.saveEvent({ id: ex?.id, title: title.trim(), memo, visibility: vis, allDay, startDate: start, endDate: end, startTime: allDay ? null : st, endTime: allDay || !et ? null : et });
     if (done) { s.showToast('저장했어요'); s.closeSheet(); }

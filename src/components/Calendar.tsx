@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { haptic } from '../lib/haptics';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { MiniEnvelope } from './Letter';
@@ -33,7 +34,7 @@ export function Calendar() {
     const start = (e: TouchEvent) => {
       const t = e.touches[0]; sx = t.clientX; sy = t.clientY; startDay = dayAt(sx, sy) ?? '';
       if (!startDay) return;
-      timer = window.setTimeout(() => { set({ a: startDay, b: startDay }); navigator.vibrate?.(10); swipe.current = null; }, 400);
+      timer = window.setTimeout(() => { set({ a: startDay, b: startDay }); haptic(); swipe.current = null; }, 400);
     };
     const move = (e: TouchEvent) => {
       const t = e.touches[0];

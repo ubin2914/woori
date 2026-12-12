@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../data/store';
 import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
 import { annivIcon } from '../lib/annivIcons';
+import { enablePush, pushState, type PushState } from '../lib/push';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
 
@@ -86,6 +87,8 @@ export function Settings() {
         <Nav label="자동 기념일 표시" value="선택하기" onClick={() => setPop('anniv')} />
 
         <h2 className="grp">알림</h2>
+        <PushRow meId={me.id} />
+        <Line />
         <label className="tg-row"><span>전체 알림</span><Toggle on={n.all} set={(v) => s.updateNotif({ all: v })} label="전체 알림" /></label>
         <Line />
         {([['date', '데이트'], ['shared', '공유 일정'], ['wish', '위시리스트'], ['anniversary', '기념일']] as const).map(([k, l]) => (
@@ -149,4 +152,20 @@ export function Settings() {
       )}
     </div>
   );
+}
+
+// This device's push permission. iPhone needs the app on the home screen first.
+function PushRow({ meId }: { meId: string }) {
+  const showToast = useStore((st) => st.showToast);
+  const [st, setSt] = useState<PushState | null>(null);
+  useEffect(() => { pushState().then(setSt).catch(() => setSt('unsupported')); }, []);
+  const label = st === 'on' ? '허용됨' : st === 'blocked' ? '차단됨' : st === 'install' ? '홈 화면 설치 후' : st === 'unsupported' ? '지원 안 함' : '허용하기';
+  const tap = async () => {
+    if (st === 'on') return showToast('이 기기에서 알림을 받고 있어요');
+    if (st === 'blocked') return showToast('기기 설정에서 우리 알림을 허용해 주세요');
+    if (st === 'install') return showToast('먼저 홈 화면에 설치하고 그 앱에서 허용해 주세요');
+    if (st === 'unsupported') return showToast('이 브라우저는 알림을 지원하지 않아요');
+    try { const r = await enablePush(meId); setSt(r); if (r === 'on') showToast('알림을 켰어요'); } catch { showToast('알림을 켜지 못했어요'); }
+  };
+  return <Nav label="이 기기에서 알림 받기" value={st ? label : ''} onClick={tap} />;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { haptic } from '../lib/haptics';
 import { X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DateRequest, Member } from '../data/types';
@@ -40,6 +41,7 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
 
   const open = () => { setReading(true); void s.readLetter(req.id); };
   const answer = async (yes: boolean) => {
+    haptic();
     if (!(await s.respond(req.id, yes))) return;
     s.showToast(yes ? '데이트가 확정됐어요' : `${fromName}에게 다른 날 만나자고 전했어요`);
     close();

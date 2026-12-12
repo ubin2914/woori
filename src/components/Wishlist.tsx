@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { haptic } from '../lib/haptics';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { josa } from '../lib/josa';
 import { memberById, useStore } from '../data/store';
@@ -36,7 +37,7 @@ export function Wishlist() {
             );
             return (
               <li key={w.id} className={w.done ? 'done' : ''}>
-                <button className="chk" onClick={() => s.toggleWish(w.id)} aria-pressed={w.done} aria-label={w.done ? '완료 취소' : '완료'} disabled={s.busy}>
+                <button className="chk" onClick={() => { haptic(); s.toggleWish(w.id); }} aria-pressed={w.done} aria-label={w.done ? '완료 취소' : '완료'} disabled={s.busy}>
                   {w.done && <Check />}
                 </button>
                 <button className="wish" onClick={() => setEdit({ id: w.id, text: w.text })} aria-label={`${w.text}, 눌러서 수정`}>

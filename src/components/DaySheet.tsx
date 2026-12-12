@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { haptic } from '../lib/haptics';
 import { createPortal } from 'react-dom';
 import { Ban, CalendarPlus, Heart, Lock, Send, Trash2 } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
@@ -41,6 +42,7 @@ export function DaySheet() {
 
   // 못 만나: apply right away and go back to the calendar. Only a clash with a date asks first.
   const offNow = async () => {
+    haptic();
     if (past) return s.showToast('지난 날은 바꿀 수 없어요');
     if (myOff) { if (await s.setUnavailable(d, false)) { s.showToast('못 만나는 날을 해제했어요'); s.closeSheet(); } return; }
     if (req) return setPop('off');
@@ -138,7 +140,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지를 보내요.\n수락하면 달력에 기록되어요.`} close={close}
       extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
-      <button className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`)} aria-label="보내기"><Send /></button>
+      <button className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`); }} aria-label="보내기"><Send /></button>
     </Popup>
   );
 }
@@ -193,11 +195,13 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   const [, am, ad] = parts(a), [, bm, bd] = parts(b);
   const title = am === bm ? `${am}월 ${ad}일 – ${bd}일` : `${am}월 ${ad}일 – ${bm}월 ${bd}일`;
   const request = async () => {
+    haptic();
     const n = await s.requestDates(future);
     s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
     s.closeSheet();
   };
   const off = async () => {
+    haptic();
     const clash = future.filter((d) => s.requests.some((r) => r.date === d && (r.status === 'pending' || r.status === 'confirmed')));
     const ds = future.filter((d) => !clash.includes(d));
     if (!ds.length) return s.showToast('데이트가 잡힌 날은 하루씩 바꿔 주세요');
