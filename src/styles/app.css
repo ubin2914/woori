@@ -587,3 +587,10 @@ html, body { touch-action: manipulation; }
 .letter-acts.one { grid-template-columns: 1fr; }
 /* partner's event: title only, no detail page */
 .ev.ev-other:disabled { opacity: 1; color: inherit; cursor: default; }
+/* 2026-12-12: date = pastel forsythia (same lightness as the old pink); our anniversaries bolder */
+:root { --date-bg: #FCE7A2; --date-ink: #8A6A12; --date-line: #E0BC4C; }
+.cell.wait { border-color: var(--date-line); }
+.cell.bg-date { background: var(--date-bg); color: var(--date-ink); }
+.cell.bg-date .num { color: var(--date-ink); }
+.sw.date { background: var(--date-bg); } .sw.wait { border-color: var(--date-line); }
+.cell.bg-anniv .num, .cell.bg-anniv .cap { font-weight: 800; }
