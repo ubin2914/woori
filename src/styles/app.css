@@ -598,3 +598,7 @@ html, body { touch-action: manipulation; }
 .cell.bg-anniv { background: #E4DDF0; color: #5E4E8A; }
 .cell.bg-anniv .num, .cell.bg-anniv .cap { color: #5E4E8A; }
 .sw.anniv { background: #E4DDF0; }
+.ev-record .ev-t, .ev-record .ev-t b { white-space: normal; overflow: visible; text-overflow: clip; }
+/* day cells: faint outline so each date reads as its own box */
+.cal-board .cell.bg-none:not(.today):not(.picking) { box-shadow: inset 0 0 0 1px #E9EBEF; }
+.cal-board .cell.out.bg-none { box-shadow: none; }
