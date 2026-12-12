@@ -7,7 +7,7 @@ export function Wishlist() {
   const s = useStore();
   const [text, setText] = useState('');
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
-  const items = s.wishes.filter((w) => w.month === s.month);
+  const items = s.wishes.filter((w) => w.month === s.month).sort((a, b) => Number(a.done) - Number(b.done));
   const undone = items.filter((w) => !w.done).length;
   const [, m] = s.month.split('-').map(Number);
 
@@ -15,7 +15,7 @@ export function Wishlist() {
 
   return (
     <section className="sec" id="wishlist" aria-label="위시리스트">
-      <div className="sec-h"><h2>{MONTH_EN[m - 1]} Wishlist</h2><span className="muted small">{m}월에 하고 싶은 것</span></div>
+      <div className="sec-h"><h2 className="wish-title">{MONTH_EN[m - 1]} Wishlist</h2></div>
       <form className="wish-in" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="먹고 싶은 것, 가고 싶은 곳, 하고 싶은 일" maxLength={80} enterKeyHint="done" />
         <button className="icon-btn" type="submit" aria-label="추가" disabled={!text.trim() || s.busy}><Plus /></button>
