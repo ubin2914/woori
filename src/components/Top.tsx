@@ -1,4 +1,4 @@
-import { ChevronRight, Settings } from 'lucide-react';
+import { Bell, ChevronRight, Settings } from 'lucide-react';
 import { annivColor, annivIcon } from '../lib/annivIcons';
 import { live, useStore } from '../data/store';
 import { dayCount, nextAnniversary } from '../lib/anniversaries';
@@ -7,10 +7,15 @@ import { useAnnivInput, useToday } from './hooks';
 
 export function Header() {
   const open = useStore((s) => s.openSettings);
+  const openInbox = useStore((s) => s.openInbox);
+  const unread = useStore((s) => s.inbox.filter((n) => !n.readAt).length);
   return (
     <header className="top">
       <div className="brand"><img src={`${import.meta.env.BASE_URL}logo.webp`} alt="" width="40" height="34" /><span>우리</span></div>
-      <button className="icon-btn" onClick={open} aria-label="설정"><Settings /></button>
+      <div className="top-acts">
+        <button className="icon-btn bell" onClick={openInbox} aria-label={unread ? `알림 ${unread}개 안 읽음` : '알림'}><Bell />{unread > 0 && <i className="bell-dot" />}</button>
+        <button className="icon-btn" onClick={open} aria-label="설정"><Settings /></button>
+      </div>
     </header>
   );
 }

@@ -6,6 +6,7 @@ import { Wishlist } from './components/Wishlist';
 import { DaySheet } from './components/DaySheet';
 import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
+import { Inbox } from './components/Inbox';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
@@ -51,6 +52,7 @@ export default function App() {
       {(sheet === 'day' || (sheet === 'event' && selected)) && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
+      {sheet === 'inbox' && <Inbox />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
   );

@@ -5,7 +5,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
 import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
-import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish } from './types';
+import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem } from './types';
 import { demoData, demoId } from './demo';
 
 export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'loadError' | 'ready';
@@ -21,11 +21,12 @@ interface State {
   unavailable: Unavailable[];
   wishes: Wish[];
   notif: NotifPrefs;
+  inbox: InboxItem[];
   busy: boolean;
   // ui
   month: Ym;
   selected: Ymd | null; rangeEnd: Ymd | null;
-  sheet: null | 'day' | 'event' | 'settings';
+  sheet: null | 'day' | 'event' | 'settings' | 'inbox';
   editingId: string | null;
   toast: string | null;
 }
@@ -34,7 +35,7 @@ interface Actions {
   init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
-  openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
+  openEvent(id: string | null): void; openSettings(): void; openInbox(): void; openLink(url: string): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
@@ -52,6 +53,7 @@ export const live = (r: DateRequest) => r.status === 'pending' || r.status === '
 const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: r.title, memo: r.memo, visibility: r.visibility, allDay: r.all_day, startDate: r.start_date, endDate: r.end_date, startTime: r.start_time?.slice(0, 5) ?? null, endTime: r.end_time?.slice(0, 5) ?? null, version: r.version });
 const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null, title: r.title ?? '', memo: r.memo ?? '', titleBy: r.title_by ?? null });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
+const mInbox = (r: any): InboxItem => ({ id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', url: r.url ?? '', at: r.created_at, readAt: r.read_at ?? null });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
 async function signedUrl(path: string | null): Promise<string | null> {
@@ -61,6 +63,15 @@ async function signedUrl(path: string | null): Promise<string | null> {
 }
 
 let channel: RealtimeChannel | null = null;
+function demoInbox(): InboxItem[] {
+  const now = Date.now(), h = 36e5, d = todaySeoul();
+  return [
+    { id: 'n1', kind: 'date_on', title: '파랑에게 데이트 요청이 왔어요!', body: '데이트 요청', url: `?date=${d}`, at: new Date(now - h).toISOString(), readAt: null },
+    { id: 'n2', kind: 'date_on', title: '나도 보고 싶어', body: '데이트 확정', url: `?date=${d}`, at: new Date(now - 3 * h).toISOString(), readAt: null },
+    { id: 'n3', kind: 'anniversary_on', title: '내일은 크리스마스 이브!', body: '12월 24일 (목) · 크리스마스 이브', url: '?date=2026-12-24', at: new Date(now - 26 * h).toISOString(), readAt: new Date(now).toISOString() },
+    { id: 'n4', kind: 'date_on', title: '다른 날 만날까?🥺', body: '12월 9일 요청', url: '?date=2026-12-09', at: new Date(now - 74 * h).toISOString(), readAt: new Date(now).toISOString() },
+  ];
+}
 let needPassword = AUTH_LINK_TYPE === 'invite' || AUTH_LINK_TYPE === 'recovery';
 const demoStore = demoData();
 
@@ -96,8 +107,13 @@ export const useStore = create<State & Actions>((set, get) => {
     const members = await Promise.all(ms.map(async (m): Promise<Member> => ({ id: m.user_id, role: m.role, name: m.name, nickname: m.nickname, birthday: m.birthday, color: m.color, avatar: await signedUrl(m.avatar_path) })));
     set({ coupleId: c.id, couple: { startedOn: c.started_on, annivPrefs: c.anniv_prefs ?? {} }, members });
   }
+  // notification list; quietly empty until the inbox table exists
+  async function loadInbox() {
+    const r = await sb.from('inbox').select('*').order('created_at', { ascending: false }).limit(100);
+    if (!r.error) set({ inbox: (r.data ?? []).map(mInbox) });
+  }
   async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
-  async function loadAll() { await Promise.all([loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
+  async function loadAll() { await Promise.all([loadInbox(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
 
   function subscribe(coupleId: string) {
     channel?.unsubscribe();
@@ -105,6 +121,7 @@ export const useStore = create<State & Actions>((set, get) => {
     const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
     let ch = sb.channel(`couple:${coupleId}`);
     for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `user_id=eq.${get().meId}` }, () => { loadInbox().catch(() => {}); });
     channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
   }
 
@@ -131,12 +148,12 @@ export const useStore = create<State & Actions>((set, get) => {
 
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
-    events: [], requests: [], unavailable: [], wishes: [], busy: false,
+    events: [], requests: [], unavailable: [], wishes: [], inbox: [], busy: false,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, inbox: demoInbox(), phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -205,6 +222,22 @@ export const useStore = create<State & Actions>((set, get) => {
     closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
+    // opening the list marks everything read
+    openInbox: () => {
+      set({ sheet: 'inbox' });
+      const unread = get().inbox.filter((n) => !n.readAt);
+      if (!unread.length) return;
+      const at = new Date().toISOString();
+      setTimeout(() => set({ inbox: get().inbox.map((n) => (n.readAt ? n : { ...n, readAt: at })) }), 1200);
+      if (!DEMO) sb.from('inbox').update({ read_at: at }).in('id', unread.map((n) => n.id)).then(() => {});
+    },
+    openLink: (url) => {
+      const q = new URLSearchParams(url.split('?')[1] ?? '');
+      const d = q.get('date'), m = q.get('month');
+      set({ sheet: null });
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) get().openDay(d);
+      else if (m && /^\d{4}-\d{2}$/.test(m)) { get().setMonth(m); if (q.has('wish')) setTimeout(() => document.getElementById('wishlist')?.scrollIntoView({ behavior: 'smooth' }), 50); }
+    },
     showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2800); },
 
     saveEvent: (e) => DEMO ? act(D((d) => {

@@ -51,8 +51,13 @@ const ERRORS: string[] = [];
 /** Send to one user if their prefs allow it; drop subscriptions the push service says are gone. */
 async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   const p = (await db.from('notification_prefs').select('*').eq('user_id', userId).maybeSingle()).data;
-  if (p && (!p.all_on || p[pref] === false)) return 0;
   if (offset !== undefined && !(p?.anniversary_offsets ?? [0, 1]).includes(offset)) return 0;
+  // in-app list: kept even when the phone push is off
+  if (msg.tag !== 'test') {
+    const w = await db.from('inbox').insert({ user_id: userId, kind: pref, title: msg.title.slice(0, 200), body: msg.body.slice(0, 300), url: msg.url });
+    if (w.error) ERRORS.push(`inbox: ${w.error.message}`);
+  }
+  if (p && (!p.all_on || p[pref] === false)) return 0;
   const q = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
   if (q.error) ERRORS.push(`subs: ${q.error.message}`);
   const subs = q.data ?? [];
@@ -131,7 +136,7 @@ async function daily() {
         const title = off === 0 ? (ours ? `우리 오늘 ${ida(a.name)}!` : `오늘은 ${a.name}!`) : off === 1 ? `내일은 ${a.name}!` : `일주일 뒤 ${a.name}!`;
         for (const m of ms) {
           if (!(await once(m.user_id, 'anniv', `${a.date}:${a.key}:${a.name}:${off}`))) continue;
-          n += await sendTo(m.user_id, 'anniversary_on', { title, body: '', url: `${APP}?date=${a.date}`, tag: `an-${a.date}-${a.key}` }, off);
+          n += await sendTo(m.user_id, 'anniversary_on', { title, body: `${mdw(a.date)} · ${a.name}`, url: `${APP}?date=${a.date}`, tag: `an-${a.date}-${a.key}` }, off);
         }
       }
     }
