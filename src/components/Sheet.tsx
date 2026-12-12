@@ -1,13 +1,39 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
-export function Sheet({ title, onClose, children, full, aside }: { title: ReactNode; onClose(): void; children: ReactNode; full?: boolean; aside?: ReactNode }) {
+export function Sheet({ title, onClose, children, full, aside, popup, center }: { title: ReactNode; onClose(): void; children: ReactNode; full?: boolean; aside?: ReactNode; popup?: boolean; center?: boolean }) {
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // a popup on top handles Escape itself; the sheet underneath waits
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && (popup || !document.querySelector('.modal')) && onClose();
     addEventListener('keydown', k);
+    if (popup) return () => removeEventListener('keydown', k);
     document.body.style.overflow = 'hidden';
     return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; };
-  }, [onClose]);
+  }, [onClose, popup]);
+  if (popup) return (
+    <>
+      <div className="scrim top" onClick={onClose} />
+      <div className="modal pop" role="dialog" aria-modal="true">
+        <div className="win-h" style={{ marginBottom: 12 }}>
+          <h3>{title}</h3>
+          <button className="x-btn" onClick={onClose} aria-label="닫기"><X /></button>
+        </div>
+        {children}
+      </div>
+    </>
+  );
+  if (center) return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <div className="win" role="dialog" aria-modal="true">
+        <div className="win-h">
+          <h3>{title}</h3>
+          <button className="x-btn" onClick={onClose} aria-label="닫기"><X /></button>
+        </div>
+        {children}
+      </div>
+    </>
+  );
   return (
     <>
       <div className="scrim" onClick={onClose} />

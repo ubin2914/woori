@@ -171,7 +171,7 @@ export const useStore = create<State & Actions>((set, get) => {
     setMonth: (month) => { set({ month }); if (!DEMO && get().phase === 'ready') loadMonth().catch((e) => get().showToast(errText(e))); },
     goToday: () => get().setMonth(ymOf(todaySeoul())),
     openDay: (d) => { if (ymOf(d) !== get().month) get().setMonth(ymOf(d)); set({ selected: d, sheet: 'day' }); },
-    closeSheet: () => set((s) => ({ sheet: s.sheet === 'event' && s.selected ? 'day' : null, editingId: null })),
+    closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
     showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2800); },

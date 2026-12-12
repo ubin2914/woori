@@ -11,6 +11,7 @@ import { SetPassword } from './components/SetPassword';
 
 export default function App() {
   const sheet = useStore((s) => s.sheet);
+  const selected = useStore((s) => s.selected);
   const phase = useStore((s) => s.phase);
   useEffect(() => { useStore.getState().init(); }, []);
   const toast = useStore((s) => s.toast);
@@ -42,7 +43,7 @@ export default function App() {
       <NextDate />
       <Wishlist />
       <Upcoming />
-      {sheet === 'day' && <DaySheet />}
+      {(sheet === 'day' || (sheet === 'event' && selected)) && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
       {toast && <div className="toast" role="status">{toast}</div>}
