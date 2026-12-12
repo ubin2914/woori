@@ -121,20 +121,18 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const req = info.request;
   const tone = `me-${me.color}`;
   const [msg, setMsg] = useState('');
-  // days sent in one letter are cancelled together
-  const nBatch = req?.batch ? s.requests.filter((r) => r.batch === req.batch && r.status === req.status).length : 1;
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
   if (req?.status === 'confirmed') return (
     <Popup icon={<Heart />} tone="red" title={past ? `${m}월 ${day}일은 데이트한 날이에요` : `${m}월 ${day}일은 데이트 날이에요`} text={req.message || (past ? '함께한 날로 기록돼 있어요.' : '둘 다 보고 싶은 날이에요.')} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
       <button className="btn" onClick={close}>닫기</button>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), past ? '기록을 지웠어요' : nBatch > 1 ? `함께 보낸 ${nBatch}일 데이트를 취소했어요` : '데이트를 취소했어요')}>{past ? '기록 지우기' : '데이트 취소'}</button>
+      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), past ? '기록을 지웠어요' : `${m}월 ${day}일 데이트를 취소했어요`)}>{past ? '기록 지우기' : '데이트 취소'}</button>
     </Popup>
   );
   if (!past && req?.status === 'pending' && req.requesterId === me.id) return (
     <Popup icon={<Heart />} tone={tone} title="응답을 기다리는 중" text={`${josa(pName, '이', '가')} 아직 답하지 않았어요.`} close={close}>
       <button className="btn" onClick={close}>닫기</button>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), nBatch > 1 ? `함께 보낸 ${nBatch}일 요청을 취소했어요` : '데이트 요청을 취소했어요')}>데이트 취소</button>
+      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), `${m}월 ${day}일 요청을 취소했어요`)}>데이트 취소</button>
     </Popup>
   );
   const why = info.unavailableBy.length ? `못 만나는 날로 표시돼 있어서 ${past ? '기록' : '요청'}할 수 없어요.` : '';

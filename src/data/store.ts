@@ -257,7 +257,7 @@ export const useStore = create<State & Actions>((set, get) => {
     },
     respond: (id, accept) => DEMO ? act(D((d) => { const b = d.requests.find((r) => r.id === id)?.batch; d.requests = d.requests.map((r) => ((r.id === id || (b && r.batch === b)) && r.status === 'pending' ? { ...r, status: accept ? 'confirmed' : 'declined', respondedBy: d.meId } : r)); }))
       : act(async () => { ok(await sb.rpc('respond_date', { p_id: id, p_accept: accept })); }, loadRequests),
-    cancelRequest: (id) => DEMO ? act(D((d) => { const t = d.requests.find((r) => r.id === id); d.requests = d.requests.map((r) => ((r.id === id || (t?.batch && r.batch === t.batch && r.status === t.status)) && live(r) ? { ...r, status: 'cancelled' } : r)); }))
+    cancelRequest: (id) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => (r.id === id && live(r) ? { ...r, status: 'cancelled' } : r)); }))
       : act(async () => { ok(await sb.rpc('cancel_date', { p_id: id })); }, loadRequests),
     setUnavailable: (date, on) => DEMO ? act(D((d) => {
       d.unavailable = d.unavailable.filter((u) => !(u.userId === d.meId && u.date === date));
