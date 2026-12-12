@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Check, MoreHorizontal, Plus, Trash2, X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
-import { MONTH_EN } from '../lib/date';
+import { MONTH_EN, daysInMonth, ymOf } from '../lib/date';
+import { useToday } from './hooks';
 
 export function Wishlist() {
   const s = useStore();
@@ -9,7 +10,11 @@ export function Wishlist() {
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
   const items = s.wishes.filter((w) => w.month === s.month).sort((a, b) => Number(a.done) - Number(b.done));
   const undone = items.filter((w) => !w.done).length;
-  const [, m] = s.month.split('-').map(Number);
+  const [y, m] = s.month.split('-').map(Number);
+  const today = useToday();
+  const thisMonth = ymOf(today);
+  // 옮기기 버튼: 이번 달의 마지막 7일(말일 포함)에만, 지난 달은 언제든
+  const lastWeek = s.month < thisMonth || (s.month === thisMonth && Number(today.slice(8, 10)) > daysInMonth(y, m) - 7);
 
   const add = async () => { const t = text.trim(); if (!t) return; if (await s.addWish(t)) setText(''); };
 
@@ -44,7 +49,7 @@ export function Wishlist() {
           })}
         </ul>
       )}
-      {undone > 0 && <button className="btn ghost" style={{ marginTop: 8 }} disabled={s.busy} onClick={async () => { const n = await s.carryOver(); if (n !== null) s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
+      {undone > 0 && lastWeek && <button className="btn ghost" style={{ marginTop: 8 }} disabled={s.busy} onClick={async () => { const n = await s.carryOver(); if (n !== null) s.showToast(`${n}개를 다음 달로 옮겼어요`); }}>못 한 {undone}개 다음 달로 옮기기</button>}
     </section>
   );
 }
