@@ -10,7 +10,7 @@ import { dayInfo } from '../lib/dayKind';
 import { Sheet, useKeyboardSafe } from './Sheet';
 import { josa } from '../lib/josa';
 import { useAnnivInput, useToday } from './hooks';
-import { LetterWin } from './Letter';
+import { LetterWin, MiniEnvelope } from './Letter';
 
 type Pop = null | 'date' | 'off';
 
@@ -33,6 +33,9 @@ export function DaySheet() {
   // a received letter keeps its window until closed, even after answering
   const [letter] = useState(req?.status === 'pending' && req.requesterId !== me.id ? req : null);
   const [, m, day] = parts(d);
+  // a request letter can be read again (no answering, no editing): sent and waiting, or already accepted. Recorded past days have no letter.
+  const hasLetter = !!req && (req.status === 'pending' ? req.requesterId === me.id : req.status === 'confirmed' && req.respondedBy !== req.requesterId);
+  const [again, setAgain] = useState(false);
 
   // short status line under the title
   const status = req?.status === 'confirmed' ? '데이트 확정'
@@ -51,10 +54,11 @@ export function DaySheet() {
   };
 
   if (letter) return <LetterWin req={letter} />;
+  if (again && req) return <LetterWin req={req} view onClose={() => setAgain(false)} />;
   if (s.rangeEnd) return <RangeWin a={d} b={s.rangeEnd} />;
 
   return (
-    <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}</span></>} onClose={s.closeSheet} center>
+    <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}{hasLetter && <button className="sheet-env" onClick={() => setAgain(true)} aria-label={req!.requesterId === me.id ? (req!.readAt ? '보낸 편지 보기, 읽음' : '보낸 편지 보기, 안 읽음') : '받은 편지 보기'}><MiniEnvelope color={memberById(s, req!.requesterId).color} open={!!req!.readAt} /></button>}</span></>} onClose={s.closeSheet} center>
       {info.annivs.length > 0 && <div className="annivs">{info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}</div>}
 
       <div className="cards3">

@@ -29,7 +29,8 @@ function useEscape(fn: () => void) {
 }
 
 // A letter has arrived: tap the envelope and the window crossfades into the letter.
-export function LetterWin({ req: req0 }: { req: DateRequest }) {
+// view: read again later (sent or already answered) - no answer buttons, nothing to edit
+export function LetterWin({ req: req0, view, onClose }: { req: DateRequest; view?: boolean; onClose?(): void }) {
   const s = useStore();
   const req = s.requests.find((r) => r.id === req0.id) ?? req0;
   const from = memberById(s, req.requesterId);
@@ -40,8 +41,8 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
   const all = days.length ? days : [req.date];
   const more = all.length > 1 ? ` 외 ${all.length - 1}일` : '';
   const dayList = all.map((d, i) => { const [, m, dd] = parts(d); return i && parts(all[i - 1])[1] === m ? `${dd}일` : `${m}월 ${dd}일`; }).join(' · ');
-  const [reading, setReading] = useState(false);
-  const close = s.closeSheet;
+  const [reading, setReading] = useState(!!view);
+  const close = onClose ?? s.closeSheet;
   useEscape(close);
 
   const open = () => { setReading(true); void s.readLetter(req.id); };
@@ -73,10 +74,10 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
             <p className="body">{req.message || '이날 같이 보내고 싶어.'}</p>
             <p className="from">From. {fromName}</p>
           </article>
-          <div className="letter-acts">
+          {view ? <div className="letter-acts one"><button className="btn" onClick={close}>닫기</button></div> : <div className="letter-acts">
             <button ref={hapticTrigger} className={`btn me-${me.color}`} disabled={s.busy} onClick={() => answer(true)}>수락</button>
             <button ref={hapticTrigger} className="btn offb" disabled={s.busy} onClick={() => answer(false)}>거절</button>
-          </div>
+          </div>}
         </div>
       )}
     </>

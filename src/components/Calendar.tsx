@@ -91,14 +91,14 @@ export function Calendar() {
           const firstOfBatch = !rq?.batch || !s.requests.some((r) => r.batch === rq.batch && r.status === rq.status && r.date < rq.date);
           const ours = info.annivs.find((a) => a.kind !== 'general'), special = info.annivs.find((a) => a.kind === 'general');
           const label = [
-            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? '데이트 응답 대기' : '',
+            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? (info.request?.readAt ? '보낸 편지, 읽음' : '보낸 편지, 안 읽음') : '',
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
             <button key={d} className={`cell bg-${info.bg}${i % 7 === 0 ? ' sun' : ''}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending ? ' wait' : ''}${inPick(d) ? ' picking' : ''}`} data-day={d} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
               {ours ? <span className="cap">{ours.name}</span> : special && annivIcon(special) ? <img className="cap-ico" src={annivIcon(special)} alt="" aria-hidden="true" width={16} height={16} draggable={false} /> : null}
-              {incoming && firstOfBatch && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
+              {rq?.status === 'pending' && firstOfBatch && <span className={`cell-letter${rq.readAt || !incoming ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} open={!!info.request!.readAt} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>
           );
