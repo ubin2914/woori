@@ -59,7 +59,7 @@ export function DaySheet() {
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{past ? '데이트 기록' : '데이트 요청'}</button>
+        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{past ? '데이트 기록' : req?.status === 'confirmed' ? '데이트 취소' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
