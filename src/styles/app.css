@@ -486,3 +486,11 @@ html, body { touch-action: manipulation; }
 .day-card img { width: 20px; height: 20px; filter: grayscale(1); opacity: .35; transition: opacity .2s, filter .2s; }
 .day-card.on { background: #EBECEF; box-shadow: var(--raised); color: #656975; }
 .day-card.on img { filter: none; opacity: 1; }
+
+/* settings: header stays put, only the body scrolls; smaller square profiles */
+.page { overflow: hidden; display: flex; flex-direction: column; }
+.page-h { flex: none; width: 100%; background: #EBECEF; padding-bottom: 10px; position: relative; z-index: 1; }
+.page-b { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.page .people { gap: 8px; }
+.pcard { padding: 14px 10px 12px; border-radius: 16px; }
+.pcard .avatar, .pcard .avatar img { width: 52px; height: 52px; border-radius: 14px; }
