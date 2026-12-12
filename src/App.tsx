@@ -38,10 +38,10 @@ export default function App() {
       {!online && <div className="offline" role="status">인터넷 연결이 끊겼어요. 연결되면 다시 저장할 수 있어요.</div>}
       <Header />
       <Hero />
-      <NextDate />
-      <Upcoming />
       <Calendar />
       <Wishlist />
+      <NextDate />
+      <Upcoming />
       {sheet === 'day' && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
