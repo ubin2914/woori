@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { annivColor } from '../lib/annivIcons';
 import { haptic, hapticTrigger } from '../lib/haptics';
 import { createPortal } from 'react-dom';
-import { Ban, CalendarPlus, Check, Heart, Lock, Send, Trash2 } from 'lucide-react';
+import { Ban, CalendarPlus, Check, Heart, Lock, Pencil, Send, Trash2 } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { anniversariesBetween } from '../lib/anniversaries';
 import { addDays, dday, fmtShort, parts } from '../lib/date';
@@ -73,7 +73,7 @@ export function DaySheet() {
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 ${req?.status === 'confirmed' || past ? 'date-card' : `me-${me.color}`}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{req?.status === 'confirmed' ? '데이트 수정' : past ? '데이트 기록' : req?.status === 'pending' && req.requesterId === me.id ? '데이트 취소' : '데이트 요청'}</button>
+        <button className={`card3 ${req?.status === 'confirmed' || past ? 'date-card' : `me-${me.color}`}${req ? ' on' : ''}`} onClick={() => setPop('date')}>{req?.status === 'confirmed' ? <Pencil /> : <Heart />}{req?.status === 'confirmed' ? '데이트 수정' : past ? '데이트 기록' : req?.status === 'pending' && req.requesterId === me.id ? '데이트 취소' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
@@ -147,7 +147,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   if (req?.status === 'confirmed') {
     const locked = !!req.titleBy && req.titleBy !== me.id;
     return (
-      <Popup icon={<Heart className="heart-fill" />} tone="yel" title={past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`} text={locked ? `제목은 ${pName}만 고칠 수 있어요.` : '제목은 달력에 보여요.'} close={close}
+      <Popup icon={<Pencil />} tone="yel" title={past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`} text={locked ? `제목은 ${pName}만 고칠 수 있어요.` : '제목은 달력에 보여요.'} close={close}
         extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} titleLocked={locked} />}>
         <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), nBatch > 1 ? `함께한 ${nBatch}일 데이트를 삭제했어요` : '데이트를 삭제했어요')}>삭제</button>
         <button ref={hapticTrigger} className="btn yel" disabled={s.busy} onClick={() => { haptic(); run(s.updateNote(req.id, title, msg), '저장했어요'); }}>저장</button>
