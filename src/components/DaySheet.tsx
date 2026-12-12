@@ -50,7 +50,12 @@ export function DaySheet() {
   const offNow = async () => {
     haptic();
     if (past) return s.showToast('지난 날은 바꿀 수 없어요');
-    if (myOff) { if (await s.setUnavailable(d, false)) { s.showToast('못 만나는 날을 해제했어요'); s.closeSheet(); } return; }
+    if (myOff) {
+      const b = s.unavailable.find((u) => u.userId === me.id && u.date === d)?.batch;
+      const n = b ? s.unavailable.filter((u) => u.userId === me.id && u.batch === b).length : 1;
+      if (await s.setUnavailable(d, false)) { s.showToast(n > 1 ? `함께 표시한 ${n}일을 해제했어요` : '못 만나는 날을 해제했어요'); s.closeSheet(); }
+      return;
+    }
     if (req) return setPop('off');
     if (await s.setUnavailable(d, true)) s.closeSheet();
   };
@@ -227,13 +232,19 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   const [, am, ad] = parts(a), [, bm, bd] = parts(b);
   const title = am === bm ? `${am}월 ${ad}일 – ${bd}일` : `${am}월 ${ad}일 – ${bm}월 ${bd}일`;
   const allPast = future.length === 0;
+  // past days: ask for one title + memo, saved for all the days together
+  const [recPop, setRecPop] = useState(false);
+  const [rTitle, setRTitle] = useState('');
+  const [rMemo, setRMemo] = useState('');
+  const record = async () => {
+    haptic();
+    const n = await s.recordDates(days, rMemo, rTitle);
+    s.showToast(n ? `${n}일을 데이트로 기록했어요` : '기록할 수 있는 날이 없어요');
+    s.closeSheet();
+  };
   const request = async () => {
     haptic();
-    if (allPast) {
-      const n = await s.recordDates(days);
-      s.showToast(n ? `${n}일을 데이트로 기록했어요` : '기록할 수 있는 날이 없어요');
-      return s.closeSheet();
-    }
+    if (allPast) return setRecPop(true);
     const n = await s.requestDates(future);
     s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
     s.closeSheet();
@@ -255,6 +266,13 @@ function RangeWin({ a, b }: { a: string; b: string }) {
         <button ref={hapticTrigger} className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />{allPast ? '데이트 기록' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
+      {recPop && (
+        <Popup icon={<Heart className="heart-fill" />} tone={`me-${me.color}`} title={`${title} 데이트를 기록할까요?`} text="제목은 달력에 보여요." close={() => setRecPop(false)}
+          extra={<RecFields title={rTitle} setTitle={setRTitle} memo={rMemo} setMemo={setRMemo} />}>
+          <button className="btn icon-only" onClick={() => setRecPop(false)} aria-label="취소"><Trash2 /></button>
+          <button ref={hapticTrigger} className={`btn icon-only me-${me.color}`} disabled={s.busy} onClick={record} aria-label="기록"><Check /></button>
+        </Popup>
+      )}
     </Sheet>
   );
 }

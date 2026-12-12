@@ -88,7 +88,7 @@ export const useStore = create<State & Actions>((set, get) => {
     const declined = ok<any[]>(await sb.from('date_requests').select('*').eq('status', 'declined').gte('date', todaySeoul()));
     set({ requests: [...live, ...declined].map(mReq) });
   }
-  async function loadUnavailable() { set({ unavailable: ok<any[]>(await sb.from('unavailable_days').select('user_id,date')).map((r) => ({ userId: r.user_id, date: r.date })) }); }
+  async function loadUnavailable() { set({ unavailable: ok<any[]>(await sb.from('unavailable_days').select('user_id,date,batch')).map((r) => ({ userId: r.user_id, date: r.date, batch: r.batch ?? null })) }); }
   async function loadWishes() { set({ wishes: ok<any[]>(await sb.from('wishes').select('*').eq('month', get().month).order('created_at')).map(mWish) }); }
   async function loadPeople() {
     const c = ok<any>(await sb.from('couples').select('*').single());
@@ -194,13 +194,14 @@ export const useStore = create<State & Actions>((set, get) => {
       await loadRequests().catch(() => {});
       return (r.data as number) ?? 0;
     },
-    setUnavailableMany: (ds, on) => DEMO ? act(D((x) => {
+    // days marked together share a batch, so releasing one day releases them all
+    setUnavailableMany: (ds, on) => { const batch = crypto.randomUUID(); return DEMO ? act(D((x) => {
       x.unavailable = x.unavailable.filter((u) => !(u.userId === x.meId && ds.includes(u.date)));
-      if (on) for (const d of ds) x.unavailable.push({ userId: x.meId, date: d });
+      if (on) for (const d of ds) x.unavailable.push({ userId: x.meId, date: d, batch });
     })) : act(async () => {
-      if (on) { const r = await sb.from('unavailable_days').upsert(ds.map((date) => ({ user_id: get().meId, couple_id: get().coupleId, date })), { onConflict: 'user_id,date', ignoreDuplicates: true }); if (r.error) throw r.error; }
+      if (on) { const r = await sb.from('unavailable_days').upsert(ds.map((date) => ({ user_id: get().meId, couple_id: get().coupleId, date, batch })), { onConflict: 'user_id,date', ignoreDuplicates: true }); if (r.error) throw r.error; }
       else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).in('date', ds));
-    }, loadUnavailable),
+    }, loadUnavailable); },
     closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
@@ -233,6 +234,13 @@ export const useStore = create<State & Actions>((set, get) => {
     }, loadRequests),
     // past days: a date we already had, saved as confirmed with no request
     async recordDates(ds, message = '', title = '') {
+      if (ds.length > 1 && !DEMO) {
+        const r = await sb.rpc('record_dates', { p_dates: ds, p_message: message.trim().slice(0, 500), p_title: title.trim().slice(0, 6) });
+        if (r.error) { get().showToast(errText(r.error)); return 0; }
+        await loadRequests().catch(() => {});
+        return (r.data as number) ?? 0;
+      }
+      const batch = ds.length > 1 ? demoId() : null;
       let n = 0;
       for (const d of ds) {
         const st = get();
@@ -240,7 +248,7 @@ export const useStore = create<State & Actions>((set, get) => {
         if (DEMO) {
           await D((x) => {
             x.requests = x.requests.filter((r) => !(r.date === d && r.status === 'pending'));
-            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: '', memo: message.trim().slice(0, 500), readAt: null, title: title.trim().slice(0, 6), titleBy: title.trim() ? x.meId : null });
+            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: '', memo: message.trim().slice(0, 500), readAt: null, title: title.trim().slice(0, 6), titleBy: title.trim() ? x.meId : null, batch });
           })(); n++; continue;
         }
         const r = await sb.rpc('record_date', { p_date: d, p_message: message.trim().slice(0, 500), p_title: title.trim().slice(0, 6) });
@@ -250,8 +258,8 @@ export const useStore = create<State & Actions>((set, get) => {
       return n;
     },
     // a confirmed date: memo by either of us, title only by whoever first wrote it (enforced by update_date_note)
-    updateNote: (id, title, memo) => DEMO ? act(D((d) => { d.requests = d.requests.map((r) => {
-      if (r.id !== id) return r;
+    updateNote: (id, title, memo) => DEMO ? act(D((d) => { const b = d.requests.find((r) => r.id === id)?.batch; d.requests = d.requests.map((r) => {
+      if (r.id !== id && !(b && r.batch === b && r.status === 'confirmed')) return r;
       const canTitle = !r.titleBy || r.titleBy === d.meId; const t = title.trim().slice(0, 6);
       return { ...r, memo: memo.trim().slice(0, 500), ...(canTitle ? { title: t, titleBy: t ? d.meId : null } : {}) };
     }); }))
@@ -267,11 +275,16 @@ export const useStore = create<State & Actions>((set, get) => {
     cancelRequest: (id) => DEMO ? act(D((d) => { const t = d.requests.find((r) => r.id === id); d.requests = d.requests.map((r) => ((r.id === id || (t?.batch && r.batch === t.batch && r.status === t.status)) && live(r) ? { ...r, status: 'cancelled' } : r)); }))
       : act(async () => { ok(await sb.rpc('cancel_date', { p_id: id })); }, loadRequests),
     setUnavailable: (date, on) => DEMO ? act(D((d) => {
-      d.unavailable = d.unavailable.filter((u) => !(u.userId === d.meId && u.date === date));
+      const b = d.unavailable.find((u) => u.userId === d.meId && u.date === date)?.batch;
+      d.unavailable = d.unavailable.filter((u) => !(u.userId === d.meId && (u.date === date || (!on && b && u.batch === b))));
       if (on) d.unavailable.push({ userId: d.meId, date });
     })) : act(async () => {
       if (on) { const r = await sb.from('unavailable_days').insert({ user_id: get().meId, couple_id: get().coupleId, date }); if (r.error && r.error.code !== '23505') throw r.error; }
-      else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).eq('date', date));
+      else {
+        const b = get().unavailable.find((u) => u.userId === get().meId && u.date === date)?.batch;
+        ok(b ? await sb.from('unavailable_days').delete().eq('user_id', get().meId).eq('batch', b)
+             : await sb.from('unavailable_days').delete().eq('user_id', get().meId).eq('date', date));
+      }
     }, loadUnavailable),
 
     addWish: (text) => DEMO ? act(D((d) => { d.wishes.push({ id: demoId(), month: get().month, authorId: d.meId, text, done: false, version: 1 }); }))
