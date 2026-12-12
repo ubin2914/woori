@@ -53,11 +53,15 @@ async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   const p = (await db.from('notification_prefs').select('*').eq('user_id', userId).maybeSingle()).data;
   if (p && (!p.all_on || p[pref] === false)) return 0;
   if (offset !== undefined && !(p?.anniversary_offsets ?? [0, 1]).includes(offset)) return 0;
-  const subs = (await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId)).data ?? [];
+  const q = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
+  if (q.error) ERRORS.push(`subs: ${q.error.message}`);
+  const subs = q.data ?? [];
   let n = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 86400, urgency: 'normal' });
+      // banner as in the mockup: bold app name, the message under it, detail on the next line
+      const shown = { ...msg, title: '우리', body: msg.body ? `${msg.title}\n${msg.body}` : msg.title };
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(shown), { TTL: 86400, urgency: 'normal' });
       n++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -120,10 +124,10 @@ async function daily() {
       for (const a of anniversariesBetween(inp, day, day) as Anniversary[]) {
         if (a.kind === 'start' && a.date === c.started_on) continue; // the day they started is not a reminder
         const ours = a.kind === 'hundred' || a.kind === 'year';
-        const title = off === 0 ? (ours ? `우리 오늘 ${ida(a.name)}!` : `오늘은 ${ida(a.name)}`) : off === 1 ? `내일은 ${ida(a.name)}` : `일주일 뒤 ${ida(a.name)}`;
+        const title = off === 0 ? (ours ? `우리 오늘 ${ida(a.name)}!` : `오늘은 ${a.name}!`) : off === 1 ? `내일은 ${a.name}!` : `일주일 뒤 ${a.name}!`;
         for (const m of ms) {
           if (!(await once(m.user_id, 'anniv', `${a.date}:${a.key}:${a.name}:${off}`))) continue;
-          n += await sendTo(m.user_id, 'anniversary_on', { title, body: mdw(a.date), url: `${APP}?date=${a.date}`, tag: `an-${a.date}-${a.key}` }, off);
+          n += await sendTo(m.user_id, 'anniversary_on', { title, body: '', url: `${APP}?date=${a.date}`, tag: `an-${a.date}-${a.key}` }, off);
         }
       }
     }
@@ -133,7 +137,7 @@ async function daily() {
 
 /** Manual check: send a test push to one user id. */
 function test(userId: string) {
-  return sendTo(userId, 'date_on', { title: '우리', body: '알림이 잘 와요 💌', url: APP, tag: 'test' });
+  return sendTo(userId, 'date_on', { title: '알림이 잘 와요 💌', body: '', url: APP, tag: 'test' });
 }
 
 Deno.serve(async (req) => {
@@ -143,7 +147,7 @@ Deno.serve(async (req) => {
     if (!secret || req.headers.get('x-push-secret') !== secret) return new Response('forbidden', { status: 403 });
     const b = await req.json();
     ERRORS.length = 0;
-    const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : await onRow(b.table, b.op, b.record, b.old_record);
+    const sent = b.type === 'daily' ? await daily() : b.type === 'test' ? await test(String(b.user_id ?? '')) : b.type === 'sample' ? await sendTo(String(b.user_id ?? ''), 'date_on', { title: String(b.title ?? ''), body: String(b.body ?? ''), url: APP, tag: `sample-${Date.now()}` }) : await onRow(b.table, b.op, b.record, b.old_record);
     return Response.json(ERRORS.length ? { sent, errors: ERRORS } : { sent });
   } catch (e) {
     console.error(e);
