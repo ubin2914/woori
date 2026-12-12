@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { annivColor } from '../lib/annivIcons';
-import { haptic } from '../lib/haptics';
+import { haptic, hapticTrigger } from '../lib/haptics';
 import { createPortal } from 'react-dom';
-import { Ban, CalendarPlus, Heart, Lock, Send, Trash2 } from 'lucide-react';
+import { Ban, CalendarPlus, Check, Heart, Lock, Send, Trash2 } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { anniversariesBetween } from '../lib/anniversaries';
 import { addDays, dday, fmtShort, parts } from '../lib/date';
@@ -59,8 +59,8 @@ export function DaySheet() {
 
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />데이트 요청</button>
-        <button className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
+        <button className={`card3 me-${me.color}${req ? ' on' : ''}`} onClick={() => setPop('date')}><Heart />{past ? '데이트 기록' : '데이트 요청'}</button>
+        <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
 
       <h4 className="day-h">일정</h4>
@@ -120,28 +120,35 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   const run = async (p: Promise<boolean>, toast?: string) => { if (await p) { if (toast) s.showToast(toast); close(); } };
 
   if (req?.status === 'confirmed') return (
-    <Popup icon={<Heart />} tone="red" title={`${m}월 ${day}일은 데이트 날이에요`} text={req.message || '둘 다 보고 싶은 날이에요.'} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
+    <Popup icon={<Heart />} tone="red" title={past ? `${m}월 ${day}일은 데이트한 날이에요` : `${m}월 ${day}일은 데이트 날이에요`} text={req.message || (past ? '함께한 날로 기록돼 있어요.' : '둘 다 보고 싶은 날이에요.')} quote={req.message ? memberById(s, req.requesterId).color : undefined} close={close}>
       <button className="btn" onClick={close}>닫기</button>
-      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '데이트를 취소했어요')}>데이트 취소</button>
+      <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), past ? '기록을 지웠어요' : '데이트를 취소했어요')}>{past ? '기록 지우기' : '데이트 취소'}</button>
     </Popup>
   );
-  if (req?.status === 'pending' && req.requesterId === me.id) return (
+  if (!past && req?.status === 'pending' && req.requesterId === me.id) return (
     <Popup icon={<Heart />} tone={tone} title="응답을 기다리는 중" text={`${josa(pName, '이', '가')} 아직 답하지 않았어요.`} close={close}>
       <button className="btn" onClick={close}>닫기</button>
       <button className="btn" disabled={s.busy} onClick={() => run(s.cancelRequest(req.id), '요청을 취소했어요')}>요청 취소</button>
     </Popup>
   );
-  const why = past ? '지난 날에는 요청할 수 없어요.' : info.unavailableBy.length ? '못 만나는 날로 표시돼 있어서 요청할 수 없어요.' : '';
+  const why = info.unavailableBy.length ? `못 만나는 날로 표시돼 있어서 ${past ? '기록' : '요청'}할 수 없어요.` : '';
   if (why) return (
-    <Popup icon={<Heart />} tone={tone} title="데이트 요청" text={why} close={close}>
+    <Popup icon={<Heart />} tone={tone} title={past ? '데이트 기록' : '데이트 요청'} text={why} close={close}>
       <button className="btn" style={{ gridColumn: '1 / -1' }} onClick={close}>닫기</button>
+    </Popup>
+  );
+  if (past) return (
+    <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일 데이트를 기록할까요?`} text={'함께한 날로 달력에 남겨요.'} close={close}
+      extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="그날 한마디 (선택)" maxLength={500} rows={3} />}>
+      <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
+      <button ref={hapticTrigger} className={`btn icon-only ${tone}`} disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg)) { s.showToast('데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
     </Popup>
   );
   return (
     <Popup icon={<Heart className="heart-fill" />} tone={tone} title={`${m}월 ${day}일에 데이트 요청할까요?`} text={`${pName}에게 편지를 보내요.\n수락하면 달력에 기록되어요.`} close={close}
       extra={<textarea className="input letter-in" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`${pName}에게 한마디 (선택)`} maxLength={500} rows={3} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
-      <button className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`); }} aria-label="보내기"><Send /></button>
+      <button ref={hapticTrigger} className={`btn icon-only ${tone}`} disabled={s.busy} onClick={() => { haptic(); run(s.requestDate(d, msg), `${pName}에게 편지를 보냈어요`); }} aria-label="보내기"><Send /></button>
     </Popup>
   );
 }
@@ -195,8 +202,14 @@ function RangeWin({ a, b }: { a: string; b: string }) {
   const allOff = future.length > 0 && future.every((d) => s.unavailable.some((u) => u.userId === me.id && u.date === d));
   const [, am, ad] = parts(a), [, bm, bd] = parts(b);
   const title = am === bm ? `${am}월 ${ad}일 – ${bd}일` : `${am}월 ${ad}일 – ${bm}월 ${bd}일`;
+  const allPast = future.length === 0;
   const request = async () => {
     haptic();
+    if (allPast) {
+      const n = await s.recordDates(days);
+      s.showToast(n ? `${n}일을 데이트로 기록했어요` : '기록할 수 있는 날이 없어요');
+      return s.closeSheet();
+    }
     const n = await s.requestDates(future);
     s.showToast(n ? `${pName}에게 ${n}일 데이트 요청을 보냈어요` : '요청할 수 있는 날이 없어요');
     s.closeSheet();
@@ -215,8 +228,8 @@ function RangeWin({ a, b }: { a: string; b: string }) {
     <Sheet title={<>{title} · {days.length}일 선택</>} onClose={s.closeSheet} center>
       <div className="cards3">
         <button className="card3" onClick={() => s.openEvent(null)}><CalendarPlus />일정 추가</button>
-        <button className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />데이트 요청</button>
-        <button className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
+        <button ref={hapticTrigger} className={`card3 me-${me.color}`} disabled={s.busy} onClick={request}><Heart />{allPast ? '데이트 기록' : '데이트 요청'}</button>
+        <button ref={hapticTrigger} className="card3 off" disabled={s.busy} onClick={off}><Ban />{allOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
     </Sheet>
   );

@@ -11,6 +11,7 @@ export const sb = DEMO ? (null as never) : createClient(SUPABASE_URL, SUPABASE_K
 const MESSAGES: Record<string, string> = {
   already_requested: '이미 이 날짜에 요청이 있어요',
   past_date: '지난 날짜에는 요청할 수 없어요',
+  not_past: '오늘부터는 기록 대신 요청해 주세요',
   unavailable: '못 만나는 날이라 요청할 수 없어요',
   stale: '상대가 먼저 바꿨어요. 최신 상태로 다시 불러왔어요',
   not_member: '연결된 커플 계정이 아니에요',

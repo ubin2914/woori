@@ -36,7 +36,7 @@ interface Actions {
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[]): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
-  requestDate(d: Ymd, message?: string): Promise<boolean>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string): Promise<number>; readLetter(id: string): Promise<void>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -228,6 +228,24 @@ export const useStore = create<State & Actions>((set, get) => {
       if (r.error && message.trim() && /function|schema cache/i.test(r.error.message)) r = await sb.rpc('request_date', { p_date: date });
       ok(r);
     }, loadRequests),
+    // past days: a date we already had, saved as confirmed with no request
+    async recordDates(ds, message = '') {
+      let n = 0;
+      for (const d of ds) {
+        const st = get();
+        if (d >= todaySeoul() || st.unavailable.some((u) => u.date === d) || st.requests.some((r) => r.date === d && r.status === 'confirmed')) continue;
+        if (DEMO) {
+          await D((x) => {
+            x.requests = x.requests.filter((r) => !(r.date === d && r.status === 'pending'));
+            x.requests.push({ id: demoId(), date: d, requesterId: x.meId, status: 'confirmed', respondedBy: x.meId, message: message.trim().slice(0, 500), readAt: null });
+          })(); n++; continue;
+        }
+        const r = await sb.rpc('record_date', { p_date: d, p_message: message.trim().slice(0, 500) });
+        if (r.error) { if (ds.length === 1) get().showToast(errText(r.error)); } else n++;
+      }
+      if (!DEMO) await loadRequests().catch(() => {});
+      return n;
+    },
     async readLetter(id) {
       const now = new Date().toISOString();
       set((st) => ({ requests: st.requests.map((r) => (r.id === id && !r.readAt ? { ...r, readAt: now } : r)) }));

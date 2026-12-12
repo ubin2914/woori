@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { haptic } from '../lib/haptics';
+import { haptic, hapticTrigger } from '../lib/haptics';
 import { X } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DateRequest, Member } from '../data/types';
@@ -69,8 +69,8 @@ export function LetterWin({ req: req0 }: { req: DateRequest }) {
             <p className="from">From. {fromName}</p>
           </article>
           <div className="letter-acts">
-            <button className={`btn me-${me.color}`} disabled={s.busy} onClick={() => answer(true)}>수락</button>
-            <button className="btn offb" disabled={s.busy} onClick={() => answer(false)}>거절</button>
+            <button ref={hapticTrigger} className={`btn me-${me.color}`} disabled={s.busy} onClick={() => answer(true)}>수락</button>
+            <button ref={hapticTrigger} className="btn offb" disabled={s.busy} onClick={() => answer(false)}>거절</button>
           </div>
         </div>
       )}

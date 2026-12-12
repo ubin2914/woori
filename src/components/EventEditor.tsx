@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { haptic } from '../lib/haptics';
+import { haptic, hapticTrigger } from '../lib/haptics';
 import { useStore } from '../data/store';
 import type { Visibility } from '../data/types';
 import { Confirm, Sheet } from './Sheet';
@@ -46,7 +46,7 @@ export function EventEditor() {
             <button type="button" className="toggle" role="switch" aria-checked={vis === 'shared'} aria-label="함께 보기" disabled={!mine} onClick={() => setVis(vis === 'shared' ? 'private' : 'shared')} />
           </label>
         </div>
-        <button className={`btn block ${title.trim() ? `me-${myColor}` : 'save-off'}`} type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
+        <button ref={hapticTrigger} className={`btn block ${title.trim() ? `me-${myColor}` : 'save-off'}`} type="submit" disabled={s.busy}>{s.busy ? '저장 중…' : '저장'}</button>
         {ex && ex.authorId === s.meId && <button type="button" className="btn ghost block" onClick={() => setDel(true)}>일정 삭제</button>}
       </form>
       {del && <Confirm text="이 일정을 삭제할까요?" actions={[{ label: '삭제', tone: 'pinkt', onClick: async () => { setDel(false); if (await s.deleteEvent(ex!.id)) s.closeSheet(); } }]} onClose={() => setDel(false)} />}
