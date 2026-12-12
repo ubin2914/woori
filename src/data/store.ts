@@ -200,7 +200,12 @@ export const useStore = create<State & Actions>((set, get) => {
       if (d.unavailable.some((u) => u.date === date)) throw new Error('unavailable');
       if (d.requests.some((r) => r.date === date && live(r))) throw new Error('already_requested');
       d.requests.push({ id: demoId(), date, requesterId: d.meId, status: 'pending', respondedBy: null, message: message.trim().slice(0, 500), readAt: null });
-    })) : act(async () => { ok(await sb.rpc('request_date', message.trim() ? { p_date: date, p_message: message.trim().slice(0, 500) } : { p_date: date })); }, loadRequests),
+    })) : act(async () => {
+      let r = await sb.rpc('request_date', message.trim() ? { p_date: date, p_message: message.trim().slice(0, 500) } : { p_date: date });
+      // until the letters migration is applied the server only knows request_date(p_date)
+      if (r.error && message.trim() && /function|schema cache/i.test(r.error.message)) r = await sb.rpc('request_date', { p_date: date });
+      ok(r);
+    }, loadRequests),
     async readLetter(id) {
       const now = new Date().toISOString();
       set((st) => ({ requests: st.requests.map((r) => (r.id === id && !r.readAt ? { ...r, readAt: now } : r)) }));
