@@ -7,6 +7,7 @@ import { enablePush, pushState, type PushState } from '../lib/push';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
 import { sb } from '../lib/supabase';
+import { DEMO } from '../config';
 
 const Toggle = ({ on, set, label, disabled }: { on: boolean; set(v: boolean): void; label: string; disabled?: boolean }) => (
   <button type="button" className="toggle" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => set(!on)} />
@@ -176,14 +177,13 @@ function PushRow({ meId }: { meId: string }) {
 // change the password right here (signed in already, so no email is needed)
 function PwRow() {
   const showToast = useStore((st) => st.showToast);
-  const demo = useStore((st) => st.demo);
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState(''), [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (pw.length < 6) return showToast('비밀번호는 6자 이상이어야 해요');
     if (pw !== pw2) return showToast('두 비밀번호가 달라요');
-    if (demo) { showToast('미리보기에서는 바꿀 수 없어요'); return setOpen(false); }
+    if (DEMO) { showToast('미리보기에서는 바꿀 수 없어요'); return setOpen(false); }
     setBusy(true);
     const { error } = await sb.auth.updateUser({ password: pw });
     setBusy(false);
