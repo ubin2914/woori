@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import { MiniEnvelope } from './Letter';
-import { anniversariesBetween } from '../lib/anniversaries';
+import { anniversariesBetween, DAY_EMOJI } from '../lib/anniversaries';
 import { addMonths, monthGrid, parts, ymOf } from '../lib/date';
 import { dayInfo } from '../lib/dayKind';
 import { useAnnivInput, useToday } from './hooks';
@@ -18,9 +18,16 @@ export function Calendar() {
   const annivs = useMemo(() => anniversariesBetween(inp, grid[0], grid[41]), [inp, grid]);
   const events = visibleEvents(s);
   const [y, m] = month.split('-').map(Number);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
   return (
-    <section className="sec" aria-label="캘린더">
+    <section className="sec" aria-label="캘린더"
+      onTouchStart={(e) => { const t = e.touches[0]; swipe.current = { x: t.clientX, y: t.clientY }; }}
+      onTouchEnd={(e) => {
+        const st = swipe.current; swipe.current = null; if (!st) return;
+        const t = e.changedTouches[0]; const dx = t.clientX - st.x, dy = t.clientY - st.y;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) setMonth(addMonths(month, dx < 0 ? 1 : -1));
+      }}>
       <div className="cal-h">
         <h2>{y}. {m}</h2>
         <div className="cal-nav">
@@ -43,7 +50,7 @@ export function Calendar() {
           return (
             <button key={d} className={`cell bg-${info.bg}${out ? ' out' : ''}${sel ? ' sel' : ''}${d === today ? ' today' : ''}${info.pending && !incoming ? ' wait' : ''}`} onClick={() => openDay(d)} aria-label={label}>
               <span className="num">{parts(d)[2]}</span>
-              {info.annivs[0] && info.bg === 'anniv' && <span className="cap">{info.annivs[0].name}</span>}
+              {info.annivs[0] && info.bg === 'anniv' && (DAY_EMOJI[info.annivs[0].key] && info.annivs[0].kind === 'general' ? <span className="cap emo" aria-hidden="true">{DAY_EMOJI[info.annivs[0].key]}</span> : <span className="cap">{info.annivs[0].name}</span>)}
               {info.request?.status === 'confirmed' && <Heart className="cell-heart" aria-hidden="true" />}
               {incoming && <span className={`cell-letter${info.request!.readAt ? '' : ' unread'}`}><MiniEnvelope color={memberById(s, info.request!.requesterId).color} /></span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../data/store';
-import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
+import { DAY_EMOJI, GENERAL_DAYS, isShown } from '../lib/anniversaries';
 import type { Member } from '../data/types';
 import { Sheet } from './Sheet';
 
@@ -45,6 +45,7 @@ export function Settings() {
   const prefs = s.couple.annivPrefs;
   const setPref = (k: string, v: boolean) => s.updateCouple({ annivPrefs: { ...prefs, [k]: v } });
   const [pop, setPop] = useState<Pop>(null);
+  const [openDays, setOpenDays] = useState(false);
   const [start, setStart] = useState(s.couple.startedOn);
   const n = s.notif;
   const offs = [{ v: 0, l: '당일' }, { v: 1, l: '1일 전' }, { v: 7, l: '7일 전' }];
@@ -66,8 +67,9 @@ export function Settings() {
       <div className="page-b">
         <h2 className="grp">우리</h2>
         <div className="people">
-          {[me, other].sort((a) => (a.color === 'blue' ? -1 : 1)).map((m) => (
+          {[me, other].map((m) => (
             <button key={m.id} className="pcard" onClick={() => (m.id === me.id ? setPop('me') : s.showToast('상대 정보는 상대가 직접 바꿀 수 있어요'))}>
+              <span className="pc-who">{m.id === me.id ? '나' : '상대'}</span>
               <span className={`avatar ${m.color}`}>{m.avatar ? <img src={m.avatar} alt="" /> : <span>사진</span>}</span>
               <b>{m.name || '이름'}</b>
               <span className="pc-nick">{m.nickname || '애칭'}</span>
@@ -124,8 +126,13 @@ export function Settings() {
         <Sheet title="자동 기념일 표시" onClose={close} popup>
           {[['start', '처음 사귄 날'], ['hundred', '100일 단위'], ['year', '주년'], ['birthday', '생일']].map(([k, l]) => <label key={k} className="tg-row"><span>{l}</span><Toggle on={isShown(prefs, k)} set={(v) => setPref(k, v)} label={l} /></label>)}
           <Line />
-          <label className="tg-row"><span>특별한 날 (새해·발렌타인데이 등)</span><Toggle on={GENERAL_DAYS.some((g) => isShown(prefs, g.key))} set={(v) => s.updateCouple({ annivPrefs: { ...prefs, ...Object.fromEntries(GENERAL_DAYS.map((g) => [g.key, v])) } })} label="특별한 날 모두" /></label>
-          {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span>{g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
+          <div className="tg-row">
+            <button type="button" className="fold" onClick={() => setOpenDays(!openDays)} aria-expanded={openDays}><span>특별한 날</span><ChevronDown style={{ transform: openDays ? 'rotate(180deg)' : undefined }} /></button>
+            <Toggle on={GENERAL_DAYS.some((g) => isShown(prefs, g.key))} set={(v) => s.updateCouple({ annivPrefs: { ...prefs, ...Object.fromEntries(GENERAL_DAYS.map((g) => [g.key, v])) } })} label="특별한 날 모두" />
+          </div>
+          {openDays && <div className="days-scroll">
+            {GENERAL_DAYS.map((g) => <label key={g.key} className="tg-row sub"><span>{DAY_EMOJI[g.key]} {g.name} <small className="muted">{Number(g.md.slice(0, 2))}월 {Number(g.md.slice(3))}일</small></span><Toggle on={isShown(prefs, g.key)} set={(v) => setPref(g.key, v)} label={g.name} /></label>)}
+          </div>}
         </Sheet>
       )}
       {pop === 'install' && (

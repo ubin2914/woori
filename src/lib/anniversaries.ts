@@ -3,6 +3,9 @@ import { addDays, diffDays, parts, sameDayInYear, ymd, type Ymd } from './date';
 export type AnnivKind = 'start' | 'hundred' | 'year' | 'birthday' | 'general';
 export interface Anniversary { date: Ymd; name: string; kind: AnnivKind; key: string; desc?: string }
 
+/** Emoji shown in a calendar cell instead of the name, to save space. */
+export const DAY_EMOJI: Record<string, string> = {"newyear": "🎍", "diary": "📔", "valentine": "🍫", "samgyeopsal": "🥓", "white": "🍬", "black": "🍜", "rose": "🌹", "kiss": "💋", "silver": "💍", "green": "🌿", "photo": "📸", "wine": "🍷", "halloween": "🎃", "pepero": "🥢", "movie": "🎬", "hug": "🤗", "xmaseve": "🎅", "xmas": "🎄"};
+
 export const GENERAL_DAYS: { md: string; name: string; key: string; desc: string }[] = [
   { md: '01-01', name: '새해', key: 'newyear', desc: '새해 첫날, 올해 소원을 같이 빌어요.' },
   { md: '01-14', name: '다이어리데이', key: 'diary', desc: '서로에게 다이어리를 선물하는 날.' },
