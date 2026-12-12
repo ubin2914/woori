@@ -59,9 +59,8 @@ async function sendTo(userId: string, pref: Pref, msg: Msg, offset?: number) {
   let n = 0;
   for (const s of subs) {
     try {
-      // banner as in the mockup: bold app name, the message under it, detail on the next line
-      const shown = { ...msg, title: '우리', body: msg.body ? `${msg.title}\n${msg.body}` : msg.title };
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(shown), { TTL: 86400, urgency: 'normal' });
+      // two lines at most: the message as the title, one detail line under it (the phone shows the app name itself)
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 86400, urgency: 'normal' });
       n++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -90,10 +89,9 @@ async function onRow(table: string, op: string, row: any, old: any) {
       return sendTo(to.user_id, 'date_on', { title: `${nameOf(by(row.requester_id))}에게 데이트 요청이 왔어요!`, body: `${mdw(row.date)} · 편지를 열어 보세요`, url, tag: `req-${row.id}` });
     }
     if (op === 'UPDATE' && old?.status === 'pending' && (row.status === 'confirmed' || row.status === 'declined')) {
-      const who = nameOf(by(row.responded_by));
       return row.status === 'confirmed'
-        ? sendTo(row.requester_id, 'date_on', { title: `${who}: 나도 보고 싶어`, body: `${md(row.date)} 데이트 확정`, url, tag: `req-${row.id}` })
-        : sendTo(row.requester_id, 'date_on', { title: `${who}: 다른 날 만날까?🥺`, body: `${md(row.date)} 요청`, url, tag: `req-${row.id}` });
+        ? sendTo(row.requester_id, 'date_on', { title: '나도 보고 싶어', body: `${md(row.date)} 데이트 확정`, url, tag: `req-${row.id}` })
+        : sendTo(row.requester_id, 'date_on', { title: '다른 날 만날까?🥺', body: `${md(row.date)} 요청`, url, tag: `req-${row.id}` });
     }
     return 0;
   }
