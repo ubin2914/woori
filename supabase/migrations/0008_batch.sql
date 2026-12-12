@@ -66,3 +66,21 @@ exception when others then
   return new; -- a push failure must never block saving
 end $$;
 revoke all on function public.push_notify() from public, anon, authenticated;
+
+-- 묶음 중 하루를 취소하면 묶음 전체 취소 (사용자 2026-12-12)
+create or replace function public.cancel_date(p_id uuid) returns public.date_requests
+language plpgsql security definer set search_path = public as $$
+declare r public.date_requests; t public.date_requests;
+begin
+  select * into t from date_requests where id = p_id and couple_id = public.my_couple();
+  if t.id is null then raise exception 'stale'; end if;
+  with u as (
+    update date_requests set status = 'cancelled'
+     where couple_id = public.my_couple() and status = t.status
+       and (id = p_id or (t.batch is not null and batch = t.batch))
+       and (status = 'confirmed' or (status = 'pending' and requester_id = auth.uid()))
+     returning *)
+  select * into r from u order by date limit 1;
+  if r.id is null then raise exception 'stale'; end if;
+  return r;
+end $$;
