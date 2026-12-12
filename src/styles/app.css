@@ -142,7 +142,7 @@ button.next:active { box-shadow: var(--pressed); }
 .cell.bg-date { background: var(--purple); }
 .cell.bg-anniv { background: var(--anniv); }
 .cell.bg-unavailable { background: var(--off); box-shadow: var(--pressed); color: var(--text2); }
-.cell.wait::after { content: ''; position: absolute; inset: 3px; border-radius: 6px; border: 1.5px dashed #9c8cc4; pointer-events: none; }
+.cell.wait { border: 1.5px dashed #9C8CC4; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; color: var(--text2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; box-shadow: var(--raised-s); }

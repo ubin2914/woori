@@ -43,7 +43,6 @@ export function Calendar() {
               <span className="num">{parts(d)[2]}</span>
               {info.annivs[0] && info.bg === 'anniv' && <span className="cap">{info.annivs[0].name}</span>}
               {info.bg === 'date' && <span className="cap">데이트</span>}
-              {info.pending && <span className="cap">대기</span>}
               <span className="dots">{info.dots.map((c, i) => <i key={i} className={`dot ${c}`} />)}</span>
             </button>
           );
