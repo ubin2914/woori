@@ -417,3 +417,17 @@ button.next:active { box-shadow: var(--pressed); }
 .grab { box-shadow: none; background: var(--divider); }
 .next-d { box-shadow: none; }
 .pcard .avatar, .avatar.big, .avatar { box-shadow: none; }
+/* letter: small envelope, one window that crossfades into the letter */
+.letter-win { left: 56px; right: 56px; }
+.env-btn { margin-top: 18px; }
+.letter-hint { margin-top: 14px; font-size: 13px; }
+.letter-read { left: 48px; right: 48px; max-width: 340px; padding: 14px; border-radius: 20px; display: flex; flex-direction: column; gap: 12px; }
+.letter-read .paper { padding: 18px 18px 16px; border-radius: 8px; box-shadow: none; max-height: calc(100dvh - 160px); }
+.letter-read .paper-h { font-size: 12px; }
+.letter-read .paper h2 { margin-top: 12px; font-size: 17px; font-weight: 600; }
+.letter-read .paper .body { margin-top: 10px; font-size: 14px; line-height: 1.7; }
+.letter-read .paper .from { margin-top: 12px; font-size: 13px; }
+.letter-read .letter-acts { gap: 8px; }
+.letter-read .letter-acts .btn { height: 40px; min-height: 40px; border-radius: 12px; font-size: 13px; }
+.letter-read .letter-acts .btn svg { width: 16px; height: 16px; }
+.letter-win, .letter-read { animation: fade 200ms ease-out; }
