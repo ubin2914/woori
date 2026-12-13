@@ -732,7 +732,7 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .fab-bubble { position: relative; padding: 7px 11px; border-radius: 14px; background: var(--board); box-shadow: var(--board-shadow); font-size: 12px; color: var(--text); white-space: nowrap; opacity: 1; transition: opacity .8s ease; }
 .fab-bubble::after { content: ''; position: absolute; right: -4px; top: 50%; width: 8px; height: 8px; background: var(--board); transform: translateY(-50%) rotate(45deg); box-shadow: 1px -1px 0 rgba(160,165,178,.16); }
 .fab-bubble.gone { opacity: 0; }
-.fab-wrap.float { animation: fab-float 3.5s ease-in-out infinite; }
+.fab-wrap.float { animation: fab-float 1.4s ease-in-out infinite; }
 @keyframes fab-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .fab-wrap.float { animation: none; } .fab-bubble { transition: none; } }
 .pg2 { padding-bottom: 84px; }
