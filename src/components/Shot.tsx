@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ImagePlus } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { parts } from '../lib/date';
@@ -73,13 +72,13 @@ export function ShotSheet() {
             <button className="btn" onClick={() => setAsk(false)}>취소</button>
             <button className="btn danger-t" disabled={s.busy} onClick={remove}>삭제</button>
           </div>
-        ) : (
+        ) : mine ? (
           <div className="two-btn shot-acts">
-            {mine && !changed
-              ? <button className="btn" onClick={() => setAsk(true)}>삭제</button>
-              : <button className="btn" onClick={() => pick.current?.click()}><ImagePlus />사진 고르기</button>}
-            <button className="btn yel" disabled={s.busy || (!!mine && !changed)} onClick={save}>{mine ? '저장' : '올리기'}</button>
+            <button className="btn" onClick={() => setAsk(true)}>삭제</button>
+            <button className="btn yel" disabled={s.busy || !changed} onClick={save}>저장</button>
           </div>
+        ) : (
+          <button className="btn yel block shot-acts" disabled={s.busy} onClick={save}>올리기</button>
         )}
       </>}
     </Sheet>

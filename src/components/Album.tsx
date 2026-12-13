@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Mail } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Heart, Mail } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { addMonths, parts, todaySeoul, ymOf } from '../lib/date';
@@ -105,7 +105,6 @@ export function AlbumHome() {
   const s = useStore();
   const today = useToday();
   const days = useShotDays();
-  const recent = days.filter((x) => x.mine || x.theirs).slice(0, 3);
   const prev = addMonths(ymOf(today), -1);
   const showReport = parts(today)[2] <= 7 && prev >= ymOf(s.couple.startedOn);
   if (!days.length && !showReport) return null;
@@ -117,19 +116,30 @@ export function AlbumHome() {
           <ChevronRight className="chev" />
         </button>
       )}
-      {days.length > 0 && (
-        <section className="sec">
-          <div className="sec-h"><h2>우리 앨범</h2><button className="link-btn" onClick={s.openAlbum}>전체 보기 ›</button></div>
-          {recent.length ? (
-            <div className="al-strip">{recent.map((x) => <button key={x.date} type="button" className="tl" onClick={() => s.openShot(x.date)}><Tile day={x} /></button>)}</div>
-          ) : (
-            <button type="button" className="next raised" onClick={() => s.openShot(days[0].date)}>
-              <span className="next-t"><b>첫 한장을 남겨 보세요</b><span className="muted small">데이트한 날 사진 한 장 + 한마디</span></span>
-              <ChevronRight className="chev" />
+      {days.length > 0 && (() => {
+        const ym = ymOf(today), [y, mo] = parts(today);
+        const pics = s.shots.filter((x) => x.url).slice(0, 3);
+        const nPhotos = s.shots.filter((x) => ymOf(x.date) === ym).length;
+        const nDates = days.filter((x) => ymOf(x.date) === ym).length;
+        return (
+          <section className="sec">
+            <div className="sec-h"><h2>우리 앨범</h2></div>
+            <button type="button" className="folder" onClick={s.openAlbum} aria-label="앨범 열기">
+              <span className="folder-back" aria-hidden="true">
+                {[0, 1, 2].map((k) => pics[k]
+                  ? <img key={k} className={`fp fp${k}`} src={pics[k].url!} alt="" />
+                  : <span key={k} className={`fp fp${k} fp-note`}>{k === 0 ? <><small>NOTE</small>첫 한장을<br />남겨 보세요</> : ''}</span>)}
+              </span>
+              <span className="folder-front">
+                <b>{mo}월의 우리</b>
+                <span className="folder-y">{y}</span>
+                <span className="folder-chips"><span><Camera />사진 {nPhotos}장</span><span><Heart />데이트 {nDates}번</span></span>
+                <ChevronRight className="folder-chev" />
+              </span>
             </button>
-          )}
-        </section>
-      )}
+          </section>
+        );
+      })()}
     </>
   );
 }

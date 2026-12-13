@@ -66,9 +66,9 @@ export default function App() {
       </div>
       <div className="pg pg2">
         <NextDate />
-        <AlbumHome />
         <Wishlist />
         <Upcoming />
+        <AlbumHome />
       </div>
       {(sheet === 'day' || (sheet === 'event' && selected)) && <DaySheet />}
       {sheet === 'event' && <EventEditor />}
