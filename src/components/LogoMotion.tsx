@@ -22,6 +22,12 @@ export function LogoMotion({ size = 64, play = true }: { size?: number; play?: b
       <use href={`#b${id}`} fill="#BEE1FC">{anim(45)}</use>
       <use href={`#p${id}`} fill="#FDD5E8">{anim(-45)}</use>
       <g clipPath={`url(#c${id})`}><use href={`#p${id}`} fill="#F7F8FA">{anim(-45)}</use></g>
+      {play && (
+        // the moment the two pills stand as one, a small yellow heart appears inside
+        <path d="M80 92 70.8 83a6.2 6.2 0 0 1 8.8-8.8l.4.4.4-.4a6.2 6.2 0 0 1 8.8 8.8Z" fill="#FCE7A2" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.3;.42;.58;.7;1" dur="1.4s" repeatCount="indefinite" />
+        </path>
+      )}
     </svg>
   );
 }
