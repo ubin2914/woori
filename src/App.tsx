@@ -8,6 +8,7 @@ import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
 import { Inbox } from './components/Inbox';
 import { PullRefresh } from './components/PullRefresh';
+import { WishFab } from './components/WishFab';
 import { LogoMotion } from './components/LogoMotion';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
@@ -57,6 +58,7 @@ export default function App() {
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
       {sheet === 'inbox' && <Inbox />}
+      <WishFab />
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
     </>

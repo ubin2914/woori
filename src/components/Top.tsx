@@ -1,7 +1,7 @@
 import { Bell, ChevronRight, Settings } from 'lucide-react';
 import { annivColor, annivIcon } from '../lib/annivIcons';
 import { live, useStore } from '../data/store';
-import { dayCount, nextAnniversary } from '../lib/anniversaries';
+import { DAY_EMOJI, anniversariesBetween, dayCount, nextAnniversary } from '../lib/anniversaries';
 import { dday, fmtShort } from '../lib/date';
 import { useAnnivInput, useToday } from './hooks';
 
@@ -24,10 +24,20 @@ export function Hero() {
   const today = useToday();
   const start = useStore((s) => s.couple.startedOn);
   const n = dayCount(start, today);
+  // one line under the number: today's anniversary and/or today's date; blank on an ordinary day
+  const inp = useAnnivInput();
+  const ann = anniversariesBetween(inp, today, today).filter((a) => !(a.kind === 'start' && a.date === start));
+  const dateToday = useStore((s) => s.requests.some((r) => r.status === 'confirmed' && r.date === today));
+  const EMO: Record<string, string> = { hundred: '🎉', year: '🎉', birthday: '🎂', start: '💕' };
+  const parts_ = [
+    ...ann.slice(0, 1).map((a) => `오늘은 ${a.name} ${DAY_EMOJI[a.key] ?? EMO[a.kind] ?? ''}`.trim()),
+    ...(dateToday ? [ann.length ? '데이트가 있어요' : '오늘 데이트가 있어요'] : []),
+  ];
   return (
     <section className="hero" aria-label="함께한 날">
       <p className="hero-k">우리가 함께한 날</p>
       <h1 className="hero-n">{n > 0 ? `D+${n.toLocaleString()}` : dday(today, start)}</h1>
+      <p className="hero-s">{parts_.length ? <>{parts_.join(' · ')}{dateToday && <svg className="hero-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.9 13.6a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5Z" /></svg>}</> : '\u00a0'}</p>
       
     </section>
   );

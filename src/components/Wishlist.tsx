@@ -6,7 +6,8 @@ import { memberById, useStore } from '../data/store';
 import { MONTH_EN, daysInMonth, ymOf } from '../lib/date';
 import { useToday } from './hooks';
 
-export function Wishlist() {
+/** The month's wishlist. On the home page it is a section; in the floating button's popup (inPop) it is the same list, same data. */
+export function Wishlist({ inPop = false }: { inPop?: boolean }) {
   const s = useStore();
   const [text, setText] = useState('');
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
@@ -21,8 +22,8 @@ export function Wishlist() {
   const add = async () => { const t = text.trim(); if (!t) return; if (await s.addWish(t)) setText(''); };
 
   return (
-    <section className="sec" id="wishlist" aria-label="위시리스트">
-      <div className="sec-h"><h2 className="wish-title">{MONTH_EN[m - 1]} Wishlist</h2></div>
+    <section className={inPop ? 'wish-pop' : 'sec'} id={inPop ? undefined : 'wishlist'} aria-label="위시리스트">
+      {!inPop && <div className="sec-h"><h2 className="wish-title">{MONTH_EN[m - 1]} Wishlist</h2></div>}
       {items.length === 0 ? <p className="muted small">이달의 위시가 아직 없어요</p> : (
         <ul className="rows wishes">
           {items.map((w) => {
