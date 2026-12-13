@@ -13,7 +13,7 @@ export function LogoMotion({ size = 64, play = true }: { size?: number; play?: b
     <animateTransform attributeName="transform" type="rotate" values={`0 80 110;${deg} 80 110;${deg} 80 110;0 80 110`} keyTimes="0;.42;.58;1" dur="1.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1" />
   ) : null;
   return (
-    <svg className="logo-motion" viewBox="2 31 156 120" width={size} height={size * 120 / 156} aria-hidden="true">
+    <svg className="logo-motion" viewBox="2 16 156 132" width={size} height={size * 132 / 156} aria-hidden="true">
       <defs>
         <rect id={`b${id}`} x="-36" y="-64" width="72" height="128" rx="36" transform="translate(60.2 90.2) rotate(-45)" />
         <rect id={`p${id}`} x="-36" y="-64" width="72" height="128" rx="36" transform="translate(99.8 90.2) rotate(45)" />

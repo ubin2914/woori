@@ -13,10 +13,22 @@ import { LogoMotion } from './components/LogoMotion';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
+// the loading heart always finishes a whole close-and-open (1.4 s each) before home appears
+const SPLASH_T0 = Date.now(), CYCLE = 1400;
+
 export default function App() {
   const sheet = useStore((s) => s.sheet);
   const selected = useStore((s) => s.selected);
-  const phase = useStore((s) => s.phase);
+  const storePhase = useStore((s) => s.phase);
+  const [phase, setPhase] = useState(storePhase);
+  useEffect(() => {
+    if (phase === 'loading' && storePhase !== 'loading') {
+      const el = Date.now() - SPLASH_T0;
+      const t = setTimeout(() => setPhase(storePhase), Math.max(1, Math.ceil(el / CYCLE)) * CYCLE - el);
+      return () => clearTimeout(t);
+    }
+    setPhase(storePhase);
+  }, [storePhase, phase]);
   useEffect(() => { useStore.getState().init(); }, []);
   const toast = useStore((s) => s.toast);
   const [online, setOnline] = useState(navigator.onLine);
