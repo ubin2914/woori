@@ -124,7 +124,7 @@ function Popup({ icon, tone, title, text, quote, extra, children, close }: { ico
   // portal: the depth-1 window is transformed, which would trap a fixed child inside it
   return createPortal(
     <>
-      <div className="scrim top" onClick={close} />
+      <div className="scrim top" onClick={extra ? undefined : close} /* writing: a tap outside does not throw the text away */ />
       <div className="modal pop2" role="dialog" aria-modal="true" aria-label={title}>
         <span className={`pop-ic ${tone}`}>{icon}</span>
         <h3>{title}</h3>
