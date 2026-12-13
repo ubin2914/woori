@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, ChevronLeft, ChevronRight, Heart, Mail, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Mail, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { addMonths, parts, todaySeoul, ymOf } from '../lib/date';
-import { useToday } from './hooks';
+import { useAnnivInput, useToday } from './hooks';
+import { anniversariesBetween } from '../lib/anniversaries';
+import { diffDays } from '../lib/date';
 
 /** Past (and today's) confirmed dates, newest first, each with my and the partner's photo. */
 export function useShotDays() {
@@ -233,7 +235,19 @@ export function AlbumHome() {
   const days = useShotDays();
   const prev = addMonths(ymOf(today), -1);
   const showReport = parts(today)[2] <= 7 && prev >= ymOf(s.couple.startedOn);
-  if (!days.length && !showReport) return null;
+  const inp = useAnnivInput();
+  // one photo picked at random each time the app opens, with a line that fits what we know about it
+  const seed = useMemo(() => Math.random(), []);
+  const memory = useMemo(() => {
+    const pool = [
+      ...s.shots.filter((x) => x.url).map((x) => ({ url: x.url!, date: x.date as string | null, album: '' })),
+      ...s.albumPhotos.filter((x) => x.url).map((x) => ({ url: x.url!, date: null as string | null, album: s.albums.find((a) => a.id === x.albumId)?.name ?? '' })),
+    ];
+    if (!pool.length) return null;
+    const p = pool[Math.floor(seed * pool.length)];
+    return { ...p, ...memoryLine(p, today, s.requests.find((r) => r.date === p.date && r.status === 'confirmed')?.title ?? '', p.date ? anniversariesBetween(inp, p.date, p.date)[0]?.name ?? '' : '', seed) };
+  }, [seed, s.shots, s.albumPhotos, s.albums, s.requests, today, inp]);
+  if (!days.length && !s.albums.length && !showReport) return null;
   return (
     <>
       {showReport && (
@@ -242,30 +256,44 @@ export function AlbumHome() {
           <ChevronRight className="chev" />
         </button>
       )}
-      {days.length > 0 && (() => {
-        const ym = ymOf(today), [y, mo] = parts(today);
-        const pics = s.shots.filter((x) => x.url).slice(0, 3);
-        const nPhotos = s.shots.filter((x) => ymOf(x.date) === ym).length;
-        const nDates = days.filter((x) => ymOf(x.date) === ym).length;
+      {(days.length > 0 || s.albums.length > 0) && (() => {
+        const pick = memory;
         return (
           <section className="sec">
-            <div className="sec-h"><h2>우리 앨범</h2></div>
-            <button type="button" className="folder" onClick={s.openAlbum} aria-label="우리 앨범 열기">
-              <span className="folder-back" aria-hidden="true">
-                {[0, 1, 2].map((k) => pics[k]
-                  ? <img key={k} className={`fp fp${k}`} src={pics[k].url!} alt="" />
-                  : <span key={k} className={`fp fp${k} fp-note`}>{k === 0 ? <><small>NOTE</small>우리의 첫 한장</> : ''}</span>)}
-              </span>
-              <span className="folder-front">
-                <b>{mo}월의 우리</b>
-                <span className="folder-y">{y}</span>
-                <span className="folder-chips"><span><Camera />사진 {nPhotos}장</span><span><Heart />데이트 {nDates}번</span></span>
-                <ChevronRight className="folder-chev" />
-              </span>
-            </button>
+            <div className="sec-h"><h2>우리의 앨범</h2><button className="link-btn" onClick={s.openAlbum}>전체 보기 ›</button></div>
+            {pick ? (
+              <button type="button" className="memo-card" onClick={() => (pick.date ? s.openShot(pick.date) : s.openAlbum())} aria-label={`${pick.line} 사진 보기`}>
+                <img src={pick.url} alt="" />
+                <span className="memo-t"><b>{pick.line}</b><span>{pick.sub}</span></span>
+              </button>
+            ) : (
+              <button type="button" className="folder" onClick={s.openAlbum} aria-label="우리의 앨범 열기">
+                <span className="folder-back" aria-hidden="true">
+                  {[0, 1, 2].map((k) => <span key={k} className={`fp fp${k} fp-note`}>{k === 0 ? <><small>NOTE</small>우리의 첫 한장</> : ''}</span>)}
+                </span>
+                <span className="folder-front"><b>우리의 첫 사진을 남겨 보세요</b><span className="folder-y">데이트한 날 한 장 + 한마디</span><ChevronRight className="folder-chev" /></span>
+              </button>
+            )}
           </section>
         );
       })()}
     </>
   );
+}
+
+const POOL = ['다시 봐도 좋은 날!', '이날의 우리, 기억나?', '또 가고 싶은 날!', '웃음이 많았던 하루!', '함께라서 좋았던 날!', '우리만 아는 이야기'];
+/** A short line for a remembered photo, from what the app knows: the day, its title, an anniversary, the album. */
+function memoryLine(p: { date: string | null; album: string }, today: string, title: string, anniv: string, seed: number) {
+  if (!p.date) return { line: `${p.album || '우리 앨범'}에서 꺼낸 한 장`, sub: '우리가 만든 앨범' };
+  const [y, m, d] = parts(p.date), [ty] = parts(today);
+  const sub = `${y !== ty ? `${y}년 ` : ''}${m}월 ${d}일${title ? ` · ${title}` : ''}`;
+  const ago = diffDays(p.date, today);
+  const sameDay = p.date.slice(5) === today.slice(5) && ago > 0;
+  const line = sameDay ? `${ty - y}년 전 오늘의 우리`
+    : anniv ? `${anniv}에 함께한 우리!`
+    : ago === 0 ? '오늘의 우리!'
+    : ago <= 7 ? '지난주의 우리'
+    : title ? `${title}, 그날의 우리`
+    : POOL[Math.floor(seed * 997) % POOL.length];
+  return { line, sub };
 }

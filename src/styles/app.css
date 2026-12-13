@@ -918,3 +918,9 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .ca-nav svg { width: 22px; height: 22px; }
 .ca-count { text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin: 6px 0 10px; }
 @media (hover: none) { .ca-nav { display: none; } }
+/* 우리의 앨범 on home: one remembered photo */
+.memo-card { display: block; width: 100%; border: 0; padding: 0; background: var(--board); box-shadow: var(--board-shadow); border-radius: 22px; overflow: hidden; text-align: left; font: inherit; color: inherit; }
+.memo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.memo-t { display: block; padding: 14px 18px 16px; }
+.memo-t b { display: block; font-size: 18px; font-weight: 800; color: #2B2E35; letter-spacing: -.02em; }
+.memo-t span { display: block; font-size: 12px; color: var(--text2); margin-top: 3px; }
