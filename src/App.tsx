@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './data/store';
-import { Header, Hero, NextDate, Upcoming } from './components/Top';
+import { Header, Hero, Upcoming } from './components/Top';
 import { Calendar } from './components/Calendar';
 import { Wishlist } from './components/Wishlist';
 import { DaySheet } from './components/DaySheet';
@@ -65,7 +65,6 @@ export default function App() {
         <Calendar />
       </div>
       <div className="pg pg2">
-        <NextDate />
         <Wishlist />
         <Upcoming />
         <AlbumHome />
