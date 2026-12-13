@@ -80,6 +80,8 @@ export function Album() {
   const fill = days.filter((x) => !x.mine || !x.theirs);
   const fillGroups: { label: string; list: ShotDay[] }[] = [];
   for (const x of fill) { const l = label(x.date); const g = fillGroups[fillGroups.length - 1]; if (g && g.label === l) g.list.push(x); else fillGroups.push({ label: l, list: [x] }); }
+  // an album moves up when it is made or gets a new photo
+  const lastAt = (id: string, at: string) => s.albumPhotos.reduce((m, p) => (p.albumId === id && p.at > m ? p.at : m), at);
   const picsOf = (list: ShotDay[]) => list.flatMap((x) => [x.mine?.url, x.theirs?.url]).filter(Boolean).slice(0, 3) as string[];
 
   return (
@@ -100,8 +102,8 @@ export function Album() {
           )}
           <h4 className="al-m" style={{ marginTop: 22 }}>우리가 만든 앨범</h4>
           <div className="mf-grid">
-            {s.albums.map((a) => { const ps = s.albumPhotos.filter((p) => p.albumId === a.id); return (
-              <Folder key={a.id} pics={ps.slice(-3).reverse().map((p) => p.url)} title={a.name} sub={`${ps.length}장`} onClick={() => setView({ k: 'custom', id: a.id })} />
+            {[...s.albums].sort((x, y) => (lastAt(x.id, x.at) < lastAt(y.id, y.at) ? 1 : -1)).map((a) => { const ps = s.albumPhotos.filter((p) => p.albumId === a.id).sort((x, y) => (x.at < y.at ? 1 : -1)); return (
+              <Folder key={a.id} pics={ps.slice(0, 3).map((p) => p.url)} title={a.name} sub={`${ps.length}장`} onClick={() => setView({ k: 'custom', id: a.id })} />
             ); })}
             <Folder add pics={[]} title="앨범 만들기" sub="인생네컷 등" onClick={() => setMaking(true)} />
           </div>
@@ -153,7 +155,7 @@ function NameBox({ title, initial, onCancel, onSave }: { title: string; initial:
 function CustomAlbum({ id, back }: { id: string; back(): void }) {
   const s = useStore();
   const a = s.albums.find((x) => x.id === id)!;
-  const photos = s.albumPhotos.filter((p) => p.albumId === id);
+  const photos = s.albumPhotos.filter((p) => p.albumId === id).sort((x, y) => (x.at < y.at ? 1 : -1)); // newest first
   const pick = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState(false);
   const [rename, setRename] = useState(false);
