@@ -44,7 +44,7 @@ function Folder({ pics, title, sub, onClick, add }: { pics: (string | null)[]; t
   );
 }
 
-/** 우리 앨범: 전체 = month folders + albums we made; 채울 날 = days still missing a photo. */
+/** 우리의 앨범: 전체 = month folders + albums we made; 채울 날 = days still missing a photo. */
 export function Album() {
   const s = useStore();
   const days = useShotDays();
@@ -65,7 +65,7 @@ export function Album() {
     return (
       <div className="page album-page" role="dialog" aria-modal="true" aria-label={label(`${view.ym}-01`)}>
         <header className="page-h inbox-h">
-          <button className="icon-btn sq" onClick={() => setView({ k: 'top' })} aria-label="우리 앨범으로"><ChevronLeft /></button>
+          <button className="icon-btn sq" onClick={() => setView({ k: 'top' })} aria-label="우리의 앨범으로"><ChevronLeft /></button>
           <h1>{label(`${view.ym}-01`)}</h1>
           <span className="inbox-h-sp" />
         </header>
@@ -87,12 +87,12 @@ export function Album() {
   const picsOf = (list: ShotDay[]) => list.flatMap((x) => [x.mine?.url, x.theirs?.url]).filter(Boolean).slice(0, 3) as string[];
 
   return (
-    <div className="page album-page" role="dialog" aria-modal="true" aria-label="우리 앨범">
+    <div className="page album-page" role="dialog" aria-modal="true" aria-label="우리의 앨범">
       <header className="page-h">
         <button className="icon-btn sq" onClick={close} aria-label="뒤로"><ChevronLeft /></button>
       </header>
       <div className="page-b">
-        <h1 className="large">우리 앨범</h1>
+        <h1 className="large">우리의 앨범</h1>
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>전체</button>
           <button role="tab" aria-selected={tab === 'fill'} className={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>채울 날</button>
@@ -181,7 +181,7 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
   return (
     <div className="page album-page" role="dialog" aria-modal="true" aria-label={a.name}>
       <header className="page-h inbox-h">
-        <button className="icon-btn sq" onClick={back} aria-label="우리 앨범으로"><ChevronLeft /></button>
+        <button className="icon-btn sq" onClick={back} aria-label="우리의 앨범으로"><ChevronLeft /></button>
         <h1>{a.name}</h1>
         {mineAlbum ? <button className="icon-btn sq" onClick={() => setMenu(!menu)} aria-label="앨범 설정"><MoreHorizontal /></button> : <span className="inbox-h-sp" />}
       </header>
@@ -284,7 +284,7 @@ export function AlbumHome() {
 const POOL = ['다시 봐도 좋은 날!', '이날의 우리, 기억나?', '또 가고 싶은 날!', '웃음이 많았던 하루!', '함께라서 좋았던 날!', '우리만 아는 이야기'];
 /** A short line for a remembered photo, from what the app knows: the day, its title, an anniversary, the album. */
 function memoryLine(p: { date: string | null; album: string }, today: string, title: string, anniv: string, seed: number) {
-  if (!p.date) return { line: `${p.album || '우리 앨범'}에서 꺼낸 한 장`, sub: '우리가 만든 앨범' };
+  if (!p.date) return { line: `${p.album || '우리의 앨범'}에서 꺼낸 한 장`, sub: '우리가 만든 앨범' };
   const [y, m, d] = parts(p.date), [ty] = parts(today);
   const sub = `${y !== ty ? `${y}년 ` : ''}${m}월 ${d}일${title ? ` · ${title}` : ''}`;
   const ago = diffDays(p.date, today);

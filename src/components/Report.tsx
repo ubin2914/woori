@@ -59,7 +59,7 @@ export function Report() {
         </div>
         <div className="rp-two">
           <div className="rp-card rp-date">
-            <small>우리 데이트</small>
+            <small>우리의 데이트</small>
             <b>{n}번</b>
             <span className="muted small">{diff === 0 ? '지난달과 같아요' : `지난달보다 ${diff > 0 ? '+' : ''}${diff}`}</span>
           </div>

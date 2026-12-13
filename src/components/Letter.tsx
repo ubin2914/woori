@@ -49,7 +49,7 @@ export function LetterWin({ req: req0, view, onClose, onAccepted }: { req: DateR
   const answer = async (yes: boolean) => {
     haptic();
     if (!(await s.respond(req.id, yes))) return;
-    s.showToast(yes ? '우리 데이트가 확정됐어요' : `${fromName}에게 다른 날 만나자고 전했어요`);
+    s.showToast(yes ? '우리의 데이트가 확정됐어요' : `${fromName}에게 다른 날 만나자고 전했어요`);
     if (yes && onAccepted) return onAccepted(); // straight to the title + memo window
     close();
   };

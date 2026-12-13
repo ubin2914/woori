@@ -42,7 +42,7 @@ export function DaySheet() {
   const words = record ? s.words.filter((w) => w.kind !== 'shot' && w.ref === (record.batch ?? record.id)) : [];
 
   // short status line under the title
-  const status = req?.status === 'confirmed' ? '우리 데이트 확정'
+  const status = req?.status === 'confirmed' ? '우리의 데이트 확정'
     : req?.status === 'pending' ? (req.requesterId === me.id ? `${pName}의 답을 기다리는 중` : `${pName}에게 데이트 요청이 왔어요!`)
     : s.requests.some((r) => r.date === d && r.status === 'declined' && r.requesterId === me.id) ? `${josa(pName, '이', '가')} 다른 날 만나자고 했어요`
     : info.unavailableBy.length ? (myOff && partnerOff ? '둘 다 못 만나는 날' : myOff ? '내가 못 만나는 날' : `${josa(pName, '이', '가')} 못 만나는 날`)
@@ -69,7 +69,7 @@ export function DaySheet() {
   return (
     <Sheet title={<>{fmtShort(d)}<span className="day-sub">{dday(today, d)}{status && ` · ${status}`}{hasLetter && <button className="sheet-env" onClick={() => setAgain(true)} aria-label={req!.requesterId === me.id ? (req!.readAt ? '보낸 편지 보기, 읽음' : '보낸 편지 보기, 안 읽음') : '받은 편지 보기'}><MiniEnvelope color={memberById(s, req!.requesterId).color} open={!!req!.readAt} /></button>}</span></>} onClose={s.closeSheet} center>
       {(info.annivs.length > 0 || record?.title) && <div className="annivs">
-        {record?.title && <p className="anniv-line"><b className="rec-title">{record.title}</b> · {past ? '데이트 기록' : '우리 데이트'}</p>}
+        {record?.title && <p className="anniv-line"><b className="rec-title">{record.title}</b> · {past ? '데이트 기록' : '우리의 데이트'}</p>}
         {info.annivs.map((a) => <p key={a.name} className="anniv-line"><b style={{ color: annivColor(a) }}>{a.name}</b>{a.desc && ` · ${a.desc}`}</p>)}
       </div>}
 
@@ -153,7 +153,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
   // a confirmed date: only the person who recorded it edits or deletes it (nobody yet = whoever saves first).
   // The other one reads it and leaves a 한마디.
   if (req?.status === 'confirmed') {
-    const head = past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리 데이트`;
+    const head = past ? `${m}월 ${day}일 데이트 기록` : `${m}월 ${day}일 우리의 데이트`;
     if (req.titleBy && req.titleBy !== me.id) return (
       <Popup icon={<MessageCircle />} tone="yel" title={head} close={close}
         extra={<>
@@ -191,7 +191,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     <Popup icon={<Heart className="heart-fill" />} tone="yel" title={`${m}월 ${day}일 데이트를 기록할까요?`} text={'제목은 달력에 보여요.'} close={close}
       extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
-      <button ref={hapticTrigger} className="btn icon-only yel" disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg, title)) { s.showToast('우리 데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
+      <button ref={hapticTrigger} className="btn icon-only yel" disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg, title)) { s.showToast('우리의 데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
     </Popup>
   );
   return (

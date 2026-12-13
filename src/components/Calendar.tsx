@@ -91,7 +91,7 @@ export function Calendar() {
           const firstOfBatch = !rq?.batch || !s.requests.some((r) => r.batch === rq.batch && r.status === rq.status && r.date < rq.date);
           const ours = info.annivs.find((a) => a.kind !== 'general'), special = info.annivs.find((a) => a.kind === 'general');
           const label = [
-            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '우리 데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? (info.request?.readAt ? '보낸 편지, 읽음' : '보낸 편지, 안 읽음') : '',
+            d, info.annivs.map((a) => a.name).join(', '), info.request?.status === 'confirmed' ? '우리의 데이트 확정' : incoming ? (info.request!.readAt ? '받은 데이트 편지' : '읽지 않은 데이트 편지') : info.pending ? (info.request?.readAt ? '보낸 편지, 읽음' : '보낸 편지, 안 읽음') : '',
             info.unavailableBy.length ? '만남 불가' : '', info.events.length ? `일정 ${info.events.length}개` : '',
           ].filter(Boolean).join(', ');
           return (
