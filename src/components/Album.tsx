@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Mail, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useStore } from '../data/store';
+import { ChevronLeft, ChevronRight, Mail, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
+import { memberById, useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { addMonths, parts, todaySeoul, ymOf } from '../lib/date';
 import { useAnnivInput, useToday } from './hooks';
@@ -199,6 +199,7 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
           {cols.map((c, k) => <div key={k} className="ca-col">{c.map((p) => (
             <button key={p.id} type="button" className="ca-ph" onClick={() => { setOpen(p.id); setAskPhoto(false); }} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
               {p.url && <img src={p.url} alt="" loading="lazy" />}
+              {(() => { const n = s.albumComments.filter((c) => c.photoId === p.id).length; return n ? <span className="ca-badge"><MessageCircle />{n}</span> : null; })()}
             </button>
           ))}</div>)}
         </div>
@@ -223,6 +224,7 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
             {idx < photos.length - 1 && <button className="ca-nav r" onClick={() => step(1)} aria-label="다음 사진"><ChevronRight /></button>}
           </div>
           <p className="ca-count">{idx + 1} / {photos.length}</p>
+          <StoryComments photoId={one.id} />
         </div>, document.body)}
     </div>
   );
@@ -296,4 +298,35 @@ function memoryLine(p: { date: string | null; album: string }, today: string, ti
     : title ? `${title}, 그날의 우리`
     : POOL[Math.floor(seed * 997) % POOL.length];
   return { line, sub };
+}
+
+/** Story-style comments under a big photo: a few lines over the dark view and a round field at the bottom. No notifications. */
+function StoryComments({ photoId }: { photoId: string }) {
+  const s = useStore();
+  const list = s.albumComments.filter((c) => c.photoId === photoId);
+  const [t, setT] = useState('');
+  const [ask, setAsk] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [list.length, photoId]);
+  const send = async () => { const v = t; if (!v.trim()) return; setT(''); if (!(await s.addAlbumComment(photoId, v))) setT(v); };
+  return (
+    <div className="sc">
+      {list.length > 0 && <div className="sc-list">
+        {list.map((c) => { const mine = c.authorId === s.meId; return (
+          <div key={c.id} className="sc-row">
+            <i className={`sc-dot ${memberById(s, c.authorId).color}`} />
+            <span className="sc-t">{c.text}</span>
+            {mine && (ask === c.id
+              ? <span className="sc-ask">삭제할까요?<button onClick={() => setAsk(null)}>취소</button><button className="del" onClick={async () => { setAsk(null); await s.deleteAlbumComment(c.id); }}>삭제</button></span>
+              : <button className="sc-x" onClick={() => setAsk(c.id)} aria-label="댓글 지우기"><X /></button>)}
+          </div>
+        ); })}
+        <div ref={end} />
+      </div>}
+      <div className="sc-in">
+        <input value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder="댓글 달기…" maxLength={200} enterKeyHint="send" aria-label="댓글 달기" />
+        {t.trim() && <button onClick={send} aria-label="보내기"><Send /></button>}
+      </div>
+    </div>
+  );
 }

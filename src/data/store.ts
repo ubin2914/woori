@@ -5,7 +5,7 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
 import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
-import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord, DayShot, UserAlbum, AlbumPhoto } from './types';
+import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord, DayShot, UserAlbum, AlbumPhoto, AlbumComment } from './types';
 import { demoShots, demoAlbums } from './demoShots';
 import { demoData, demoId } from './demo';
 
@@ -25,7 +25,7 @@ interface State {
   inbox: InboxItem[];
   words: DateWord[];
   shots: DayShot[];
-  albums: UserAlbum[]; albumPhotos: AlbumPhoto[];
+  albums: UserAlbum[]; albumPhotos: AlbumPhoto[]; albumComments: AlbumComment[];
   busy: boolean;
   // ui
   month: Ym;
@@ -47,6 +47,7 @@ interface Actions {
   openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void;
   createAlbum(name: string): Promise<string | null>; renameAlbum(id: string, name: string): Promise<boolean>; deleteAlbum(id: string): Promise<boolean>;
   addAlbumPhotos(albumId: string, files: File[]): Promise<number>; deleteAlbumPhoto(id: string): Promise<boolean>;
+  addAlbumComment(photoId: string, text: string): Promise<boolean>; deleteAlbumComment(id: string): Promise<boolean>;
   saveShot(d: Ymd, file: Blob | null, text: string): Promise<boolean>; deleteShot(id: string): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -145,6 +146,7 @@ export const useStore = create<State & Actions>((set, get) => {
   async function loadAlbums() {
     const a = await sb.from('albums').select('*').order('created_at', { ascending: false });
     const p = await sb.from('album_photos').select('*').order('created_at');
+    const cm = await sb.from('album_comments').select('*').order('created_at');
     if (a.error || p.error) return;
     const old = new Map(get().albumPhotos.map((x) => [x.path, x.url]));
     const need = (p.data ?? []).map((r: any) => r.path as string).filter((x) => !old.get(x));
@@ -154,6 +156,7 @@ export const useStore = create<State & Actions>((set, get) => {
     }
     set({
       albums: (a.data ?? []).map((r: any) => ({ id: r.id, name: r.name, createdBy: r.created_by, at: r.created_at })),
+      albumComments: (cm.data ?? []).map((r: any) => ({ id: r.id, photoId: r.photo_id, authorId: r.author_id, text: r.text, at: r.created_at })),
       albumPhotos: (p.data ?? []).map((r: any) => ({ id: r.id, albumId: r.album_id, authorId: r.author_id, path: r.path, w: r.w, h: r.h, url: old.get(r.path) ?? null, at: r.created_at })),
     });
   }
@@ -165,7 +168,7 @@ export const useStore = create<State & Actions>((set, get) => {
     const f = `couple_id=eq.${coupleId}`;
     const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
     let ch = sb.channel(`couple:${coupleId}`);
-    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['day_shots', loadShots], ['albums', loadAlbums], ['album_photos', loadAlbums], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['day_shots', loadShots], ['albums', loadAlbums], ['album_photos', loadAlbums], ['album_comments', loadAlbums], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
     ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `user_id=eq.${get().meId}` }, () => { loadInbox().catch(() => {}); });
     channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
   }
@@ -193,7 +196,7 @@ export const useStore = create<State & Actions>((set, get) => {
 
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
-    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], albums: [], albumPhotos: [], busy: false,
+    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], albums: [], albumPhotos: [], albumComments: [], busy: false,
     shotDate: null, shotBack: false, reportMonth: null,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
@@ -341,6 +344,13 @@ export const useStore = create<State & Actions>((set, get) => {
       if (DEMO || !x) { set({ albumPhotos: get().albumPhotos.filter((p) => p.id !== id) }); return Promise.resolve(true); }
       return act(async () => { ok(await sb.from('album_photos').delete().eq('id', id)); await sb.storage.from('shots').remove([x.path]); }, loadAlbums);
     },
+    async addAlbumComment(photoId, text) {
+      const t = text.trim().slice(0, 200); if (!t) return false;
+      if (DEMO) { set({ albumComments: [...get().albumComments, { id: demoId(), photoId, authorId: get().meId, text: t, at: new Date().toISOString() }] }); return true; }
+      return act(async () => { ok(await sb.from('album_comments').insert({ photo_id: photoId, couple_id: get().coupleId, author_id: get().meId, text: t })); }, loadAlbums);
+    },
+    deleteAlbumComment: (id) => DEMO ? (set({ albumComments: get().albumComments.filter((c) => c.id !== id) }), Promise.resolve(true))
+      : act(async () => { ok(await sb.from('album_comments').delete().eq('id', id)); }, loadAlbums),
     deleteShot: (id) => {
       const x = get().shots.find((s_) => s_.id === id);
       if (DEMO || !x) { set({ shots: get().shots.filter((s_) => s_.id !== id) }); return Promise.resolve(true); }

@@ -21,3 +21,4 @@ export interface InboxItem { id: string; kind: string; title: string; body: stri
 export interface DayShot { id: string; date: string; authorId: string; path: string; text: string; url: string | null; at: string }
 export interface UserAlbum { id: string; name: string; createdBy: string; at: string }
 export interface AlbumPhoto { id: string; albumId: string; authorId: string; path: string; w: number; h: number; url: string | null; at: string }
+export interface AlbumComment { id: string; photoId: string; authorId: string; text: string; at: string }
