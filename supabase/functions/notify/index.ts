@@ -109,7 +109,10 @@ async function onRow(table: string, op: string, row: any, old: any) {
   if (table === 'date_words' && op === 'INSERT') {
     const ms = await membersOf(row.couple_id);
     const to = ms.find((m) => m.user_id !== row.author_id); if (!to) return 0;
-    return sendTo(to.user_id, 'date_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 한마디 남겼어요`, body: row.text, url: `${APP}?date=${row.date}`, tag: `word-${row.id}` });
+    const who = josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가');
+    return row.kind === 'shot'
+      ? sendTo(to.user_id, 'date_on', { title: `${who} 우리의 한장에 댓글을 남겼어요`, body: row.text, url: `${APP}?shot=${row.date}`, tag: `word-${row.id}` })
+      : sendTo(to.user_id, 'date_on', { title: `${who} 한마디 남겼어요`, body: row.text, url: `${APP}?date=${row.date}`, tag: `word-${row.id}` });
   }
   if (table === 'day_shots' && op === 'INSERT') {
     const ms = await membersOf(row.couple_id);

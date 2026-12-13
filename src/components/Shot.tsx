@@ -109,7 +109,7 @@ export function ShotSheet() {
               </>}
             </div>
           )}
-          {rec && (mine || theirs) && <div className="sd-words"><Words req={rec} hint="댓글 달기" /></div>}
+          {rec && (mine || theirs) && <div className="sd-words"><Words req={rec} hint="댓글 달기" kind="shot" /></div>}
         </>}
       </div>
     </div>

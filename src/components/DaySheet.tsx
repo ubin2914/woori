@@ -39,7 +39,7 @@ export function DaySheet() {
   const [again, setAgain] = useState(false);
   // a recorded past date (saved by one person, no letter) is listed like an event
   const record = req && req.status === 'confirmed' ? req : null; // every confirmed date can carry a title and a memo
-  const words = record ? s.words.filter((w) => w.ref === (record.batch ?? record.id)) : [];
+  const words = record ? s.words.filter((w) => w.kind !== 'shot' && w.ref === (record.batch ?? record.id)) : [];
 
   // short status line under the title
   const status = req?.status === 'confirmed' ? '우리 데이트 확정'
@@ -312,14 +312,14 @@ function RangeWin({ a, b }: { a: string; b: string }) {
 }
 
 // 한마디 under a confirmed date: everyone reads, either of us writes, only the writer deletes
-export function Words({ req, hint = '한마디' }: { req: DateRequest; hint?: string }) {
+export function Words({ req, hint = '한마디', kind = 'date' }: { req: DateRequest; hint?: string; kind?: 'date' | 'shot' }) {
   const s = useStore();
   const [t, setT] = useState('');
   const [ask, setAsk] = useState<string | null>(null); // 한마디 waiting for a delete confirmation
-  const list = s.words.filter((w) => w.ref === (req.batch ?? req.id));
+  const list = s.words.filter((w) => (w.kind ?? 'date') === kind && w.ref === (kind === 'shot' ? req.id : req.batch ?? req.id));
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [list.length]);
-  const send = async () => { const v = t; if (!v.trim()) return; setT(''); if (!(await s.addWord(req.id, v))) setT(v); };
+  const send = async () => { const v = t; if (!v.trim()) return; setT(''); if (!(await s.addWord(req.id, v, kind))) setT(v); };
   // chat style: mine on the right, theirs on the left; only the colour says who wrote it
   return (
     <div className="words">

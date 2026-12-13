@@ -41,7 +41,7 @@ interface Actions {
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
   openEvent(id: string | null): void; openSettings(): void; openInbox(): void; refresh(): Promise<void>; openInboxItem(n: InboxItem): void; openLink(url: string): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
-  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
+  requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string, kind?: 'date' | 'shot'): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void;
   saveShot(d: Ymd, file: Blob | null, text: string): Promise<boolean>; deleteShot(id: string): Promise<boolean>;
@@ -60,7 +60,7 @@ const mEvent = (r: any): CalEvent => ({ id: r.id, authorId: r.author_id, title: 
 const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.requester_id, status: r.status, respondedBy: r.responded_by, message: r.message ?? '', readAt: r.read_at ?? null, batch: r.batch ?? null, title: r.title ?? '', memo: r.memo ?? '', titleBy: r.title_by ?? null });
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mInbox = (r: any): InboxItem => ({ id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', url: r.url ?? '', at: r.created_at, readAt: r.read_at ?? null });
-const mWord = (r: any): DateWord => ({ id: r.id, ref: r.ref, date: r.date, authorId: r.author_id, text: r.text, at: r.created_at });
+const mWord = (r: any): DateWord => ({ id: r.id, ref: r.ref, date: r.date, authorId: r.author_id, text: r.text, at: r.created_at, kind: r.kind ?? 'date' });
 const mShot = (r: any): DayShot => ({ id: r.id, date: r.date, authorId: r.author_id, path: r.path, text: r.text ?? '', url: null, at: r.created_at });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
@@ -180,7 +180,7 @@ export const useStore = create<State & Actions>((set, get) => {
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, shots: demoShots(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString() }], phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, shots: demoShots(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString(), kind: 'date' }], phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -363,15 +363,15 @@ export const useStore = create<State & Actions>((set, get) => {
       return { ...r, memo: memo.trim().slice(0, 500), title: title.trim().slice(0, 6), titleBy: d.meId };
     }); }))
       : act(async () => { ok(await sb.rpc('update_date_note', { p_id: id, p_title: title.trim().slice(0, 6), p_memo: memo.trim().slice(0, 500) })); }, loadRequests),
-    async addWord(reqId, text) {
+    async addWord(reqId, text, kind = 'date') {
       const t = text.trim().slice(0, 200); if (!t) return false;
       if (DEMO) {
         const r = get().requests.find((x) => x.id === reqId); if (!r) return false;
         const ds = get().requests.filter((x) => x.status === 'confirmed' && (x.id === reqId || (r.batch && x.batch === r.batch))).map((x) => x.date).sort();
-        set({ words: [...get().words, { id: demoId(), ref: r.batch ?? r.id, date: ds[0], authorId: get().meId, text: t, at: new Date().toISOString() }] });
+        set({ words: [...get().words, { id: demoId(), ref: kind === 'shot' ? r.id : r.batch ?? r.id, date: kind === 'shot' ? r.date : ds[0], authorId: get().meId, text: t, at: new Date().toISOString(), kind }] });
         return true;
       }
-      return act(async () => { ok(await sb.rpc('add_word', { p_id: reqId, p_text: t })); }, loadWords);
+      return act(async () => { ok(await sb.rpc('add_word', kind === 'shot' ? { p_id: reqId, p_text: t, p_kind: 'shot' } : { p_id: reqId, p_text: t })); }, loadWords);
     },
     deleteWord: (id) => DEMO ? (set({ words: get().words.filter((w) => w.id !== id) }), Promise.resolve(true))
       : act(async () => { ok(await sb.from('date_words').delete().eq('id', id)); }, loadWords),
