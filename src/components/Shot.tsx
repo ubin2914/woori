@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { memberById, useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { parts } from '../lib/date';
 import { josa } from '../lib/josa';
-import { Sheet } from './Sheet';
 import { useToday } from './hooks';
+import { Cropper } from './Cropper';
 
 const SEEN = 'woori-seen-shot:';
 const seen = (id: string) => { try { return localStorage.getItem(SEEN + id) === '1'; } catch { return true; } };
@@ -24,7 +25,8 @@ export function ShotSheet() {
   const ok = d <= today && s.requests.some((r) => r.date === d && r.status === 'confirmed');
   // the partner's photo arrives like AirDrop the first time it is opened
   const [drop, setDrop] = useState(() => (theirs && !s.shotBack && !seen(theirs.id) ? theirs : null)); // not when changing my photo from the album
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<Blob | null>(null);
+  const [raw, setRaw] = useState<File | null>(null); // picked, being fitted into 3:4
   const [preview, setPreview] = useState<string | null>(null);
   const [text, setText] = useState(mine?.text ?? '');
   const [ask, setAsk] = useState(false);
@@ -34,10 +36,10 @@ export function ShotSheet() {
   const [, m, day] = parts(d);
   const changed = !!file || (!!mine && text.trim() !== mine.text);
 
-  const choose = (f: File | undefined) => {
-    if (!f) return;
+  const choose = (f: File | undefined) => { if (f) setRaw(f); };
+  const fitted = (b: Blob) => {
     if (preview) URL.revokeObjectURL(preview);
-    setFile(f); setPreview(URL.createObjectURL(f));
+    setFile(b); setPreview(URL.createObjectURL(b)); setRaw(null);
   };
   const save = async () => {
     if (!file && !mine) return pick.current?.click();
@@ -51,37 +53,53 @@ export function ShotSheet() {
   if (drop) return <AirDrop shot={drop} name={pName} color={partner.color} hasMine={!!mine}
     onClose={() => { markSeen(drop.id); setDrop(null); }} onLater={() => { markSeen(drop.id); s.closeSheet(); }} />;
 
+  const title = s.requests.find((r) => r.date === d && r.status === 'confirmed')?.title ?? '';
+  const slot = (x: DayShot | undefined, isMine: boolean, color: string) => (
+    <figure className="sd-f">
+      {isMine ? (
+        <button type="button" className="sd-ph" onClick={() => pick.current?.click()} aria-label={mine || preview ? '내 사진 바꾸기' : '내 사진 추가'}>
+          {preview || x?.url ? <img src={preview ?? x!.url!} alt="내 사진" /> : <span className="sd-plus"><Plus /></span>}
+        </button>
+      ) : (
+        <div className="sd-ph">{x?.url ? <img src={x.url} alt={`${pName} 사진`} /> : <span className="sd-wait">아직 안 올렸어요</span>}</div>
+      )}
+      <figcaption className="cap4"><i className={`bg-${color}`} />{isMine ? (text.trim() || (mine ? '' : '나')) : (x?.text || pName)}</figcaption>
+    </figure>
+  );
+  if (raw) return <Cropper file={raw} onDone={fitted} onCancel={() => setRaw(null)} />;
   return (
-    <Sheet title={<>오늘의 한장<span className="day-sub">{m}월 {day}일{mine && theirs ? ' · 완성' : ''}</span></>} onClose={s.closeSheet} center>
-      {!ok ? <p className="muted small" style={{ margin: '12px 2px 4px' }}>확정된 데이트 날, 그날 저녁부터 올릴 수 있어요.</p> : <>
-        <div className="shot-pair">
-          <button type="button" className="shot-half" onClick={() => pick.current?.click()} aria-label={mine || preview ? '내 사진 바꾸기' : '내 사진 고르기'}>
-            {preview || mine?.url ? <img src={preview ?? mine!.url!} alt="내 사진" /> : <span className="shot-none">＋</span>}
-          </button>
-          <div className="shot-half">
-            {theirs?.url ? <img src={theirs.url} alt={`${pName} 사진`} /> : <span className="shot-none wait">아직</span>}
+    <div className="page shot-page" role="dialog" aria-modal="true" aria-label="오늘의 한장">
+      <header className="page-h inbox-h">
+        <button className="icon-btn sq" onClick={s.closeSheet} aria-label="뒤로"><ChevronLeft /></button>
+        <h1>{m}월 {day}일</h1>
+        <span className="inbox-h-sp" />
+      </header>
+      <div className="page-b">
+        <p className="muted small sd-sub">{[title, mine && theirs ? '완성' : '오늘의 한장'].filter(Boolean).join(' · ')}</p>
+        {!ok ? <p className="muted small" style={{ textAlign: 'center', marginTop: 20 }}>확정된 데이트 날, 그날부터 올릴 수 있어요.</p> : <>
+          <div className="sd-pair">
+            {slot(mine, true, me.color)}
+            {slot(theirs, false, partner.color)}
           </div>
-        </div>
-        <p className="shot-note">왼쪽 내 자리 · 오른쪽 {pName} 사진</p>
-        {theirs?.text && <p className="cap4"><i className={`bg-${partner.color}`} />{theirs.text}</p>}
-        <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
-        <input className="input shot-in" value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder="한마디 (20자)" />
-        {ask ? (
-          <div className="two-btn shot-acts">
-            <span className="shot-ask">내 사진을 삭제할까요?</span>
-            <button className="btn" onClick={() => setAsk(false)}>취소</button>
-            <button className="btn danger-t" disabled={s.busy} onClick={remove}>삭제</button>
-          </div>
-        ) : mine ? (
-          <div className="two-btn shot-acts">
-            <button className="btn" onClick={() => setAsk(true)}>삭제</button>
-            <button className="btn yel" disabled={s.busy || !changed} onClick={save}>저장</button>
-          </div>
-        ) : (
-          <button className="btn yel block shot-acts" disabled={s.busy} onClick={save}>올리기</button>
-        )}
-      </>}
-    </Sheet>
+          <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
+          <input className="input shot-in" value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder="한마디 (20자)" />
+          {ask ? (
+            <div className="two-btn shot-acts">
+              <span className="shot-ask">내 사진을 삭제할까요?</span>
+              <button className="btn" onClick={() => setAsk(false)}>취소</button>
+              <button className="btn danger-t" disabled={s.busy} onClick={remove}>삭제</button>
+            </div>
+          ) : mine ? (
+            <div className="two-btn shot-acts">
+              <button className="btn" onClick={() => setAsk(true)}>삭제</button>
+              <button className="btn yel" disabled={s.busy || !changed} onClick={save}>저장</button>
+            </div>
+          ) : (
+            <button className="btn yel block shot-acts" disabled={s.busy} onClick={save}>올리기</button>
+          )}
+        </>}
+      </div>
+    </div>
   );
 }
 

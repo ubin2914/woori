@@ -840,3 +840,29 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .folder-chips svg { width: 13px; height: 13px; stroke-width: 1.6; }
 .folder-chev { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--text2); }
 .pg2 { padding-bottom: 76px; } /* room for the wishlist button */
+/* 오늘의 한장: one full page (album day + upload merged), two 3:4 portrait photos side by side */
+.sd-sub { text-align: center; margin: 0 0 14px; }
+.sd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sd-f { margin: 0; min-width: 0; }
+.sd-ph { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border: 0; padding: 0; border-radius: 14px; overflow: hidden; background: #E3E4E8; }
+.sd-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sd-plus { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--board); box-shadow: var(--raised); color: var(--strong); }
+.sd-plus svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.sd-wait { font-size: 12px; color: #A3A6AE; }
+.sd-f .cap4 { font-size: 13px; min-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shot-page .shot-in { margin-top: 18px; }
+/* photo fitting (3:4) */
+.crop { position: fixed; inset: 0; z-index: 45; background: #15161A; color: #fff; display: flex; flex-direction: column; padding: var(--safe-t) 0 calc(16px + var(--safe-b)); }
+.crop-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+.crop-top b { font-size: 16px; font-weight: 600; }
+.crop-t { border: 0; background: none; color: #fff; font: inherit; font-size: 16px; padding: 6px 4px; }
+.crop-t.done { color: #FCE7A2; font-weight: 700; }
+.crop-mid { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 24px; }
+.crop-frame { position: relative; width: min(100%, calc((100dvh - 220px) * .75)); aspect-ratio: 3 / 4; overflow: hidden; border-radius: 4px; touch-action: none; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+.crop-frame img { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.crop-grid { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.35) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.35) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+  linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.35) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.35) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+.crop-hint { text-align: center; font-size: 12px; color: rgba(255,255,255,.6); margin: 12px 0 8px; }
+.crop-rot { align-self: center; width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; }
+.crop-rot svg { width: 22px; height: 22px; stroke-width: 1.6; }

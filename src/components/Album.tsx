@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Camera, ChevronLeft, ChevronRight, Heart, Mail } from 'lucide-react';
-import { memberById, useStore } from '../data/store';
+import { useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { addMonths, parts, todaySeoul, ymOf } from '../lib/date';
 import { useToday } from './hooks';
@@ -29,7 +29,6 @@ export function Album() {
   const s = useStore();
   const days = useShotDays();
   const [tab, setTab] = useState<'all' | 'fill'>(() => (days.some((x) => x.mine || x.theirs) ? 'all' : 'fill'));
-  const [open, setOpen] = useState<string | null>(s.shotDate); // back from changing a photo: same day again
   const list = days.filter((x) => (tab === 'all' ? x.mine || x.theirs : !x.mine || !x.theirs));
   const year = todaySeoul().slice(0, 4);
   const groups: { label: string; list: ShotDay[] }[] = [];
@@ -39,8 +38,6 @@ export function Album() {
     const g = groups[groups.length - 1];
     if (g && g.label === label) g.list.push(x); else groups.push({ label, list: [x] });
   }
-  const one = open ? days.find((x) => x.date === open) : null;
-  if (one) return <AlbumDay day={one} back={() => setOpen(null)} />;
   return (
     <div className="page album-page" role="dialog" aria-modal="true" aria-label="앨범">
       <header className="page-h">
@@ -58,7 +55,7 @@ export function Album() {
             <h4 className="al-m">{g.label}</h4>
             <div className="al-grid">
               {g.list.map((x) => (
-                <button key={x.date} type="button" className="tl" onClick={() => setOpen(x.date)}>
+                <button key={x.date} type="button" className="tl" onClick={() => s.openShot(x.date, true)}>
                   <Tile day={x} />
                   <b>{md(x.date)}</b>
                   <span>{x.title || ' '}</span>
@@ -67,34 +64,6 @@ export function Album() {
             </div>
           </section>
         ))}
-      </div>
-    </div>
-  );
-}
-
-/** One day: the two photos stacked full width, each with its 한마디 and the writer's colour dot. */
-function AlbumDay({ day, back }: { day: ShotDay; back(): void }) {
-  const s = useStore();
-  const me = memberById(s, s.meId);
-  const partner = s.members.find((m) => m.id !== s.meId)!;
-  const one = (x: DayShot | undefined, color: string, mine: boolean) => (
-    <figure className="ald-f">
-      {x?.url ? <img src={x.url} alt="" /> : <div className="ald-none">{mine ? '내 사진을 올려 주세요' : '아직 안 올렸어요'}</div>}
-      {x?.text && <figcaption className="cap4"><i className={`bg-${color}`} />{x.text}</figcaption>}
-    </figure>
-  );
-  return (
-    <div className="page album-page" role="dialog" aria-modal="true" aria-label={md(day.date)}>
-      <header className="page-h inbox-h">
-        <button className="icon-btn sq" onClick={back} aria-label="앨범으로"><ChevronLeft /></button>
-        <h1>{md(day.date)}</h1>
-        <span className="inbox-h-sp" />
-      </header>
-      <div className="page-b">
-        {day.title && <p className="muted small ald-t">{day.title}</p>}
-        {one(day.mine, me.color, true)}
-        {one(day.theirs, partner.color, false)}
-        <button className="btn yel block ald-btn" onClick={() => s.openShot(day.date, true)}>{day.mine ? '내 사진 바꾸기' : '내 사진 올리기'}</button>
       </div>
     </div>
   );
