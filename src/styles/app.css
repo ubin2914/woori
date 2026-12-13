@@ -704,3 +704,6 @@ html, body { touch-action: manipulation; }
 .inbox-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .inbox-side time { font-size: 11px; color: var(--text2); }
 .inbox-new { width: 7px; height: 7px; border-radius: 50%; background: #E5484D; }
+
+/* next date box: white so it stands out (2026-12-13) */
+.next, .next.raised, .next.empty { background: #FFFFFF; box-shadow: var(--board-shadow); }
