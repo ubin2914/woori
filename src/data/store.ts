@@ -36,7 +36,7 @@ interface Actions {
   init(): Promise<void>; retry(): Promise<void>; signIn(email: string, pw: string): Promise<string | null>; signOut(): Promise<void>;
   setPassword(pw: string): Promise<string | null>; sendReset(email: string): Promise<string | null>;
   setMonth(m: Ym): void; goToday(): void; openDay(d: Ymd): void; openRange(a: Ymd, b: Ymd): void; requestDates(ds: Ymd[], message?: string): Promise<number>; setUnavailableMany(ds: Ymd[], on: boolean): Promise<boolean>; closeSheet(): void;
-  openEvent(id: string | null): void; openSettings(): void; openInbox(): void; openInboxItem(n: InboxItem): void; openLink(url: string): void; showToast(t: string): void;
+  openEvent(id: string | null): void; openSettings(): void; openInbox(): void; refresh(): Promise<void>; openInboxItem(n: InboxItem): void; openLink(url: string): void; showToast(t: string): void;
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
@@ -230,6 +230,7 @@ export const useStore = create<State & Actions>((set, get) => {
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
     openInbox: () => set({ sheet: 'inbox' }),
+    refresh: async () => { if (!DEMO) await loadAll().catch(() => get().showToast('새로 불러오지 못했어요')); },
     // each notification keeps its red dot until it is opened
     openInboxItem: (n) => {
       if (!n.readAt) {

@@ -7,6 +7,8 @@ import { DaySheet } from './components/DaySheet';
 import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
 import { Inbox } from './components/Inbox';
+import { PullRefresh } from './components/PullRefresh';
+import { LogoMotion } from './components/LogoMotion';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
@@ -31,12 +33,14 @@ export default function App() {
     addEventListener('online', on); addEventListener('offline', off);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); };
   }, []);
-  if (phase === 'loading') return <main className="app login"><img src={`${import.meta.env.BASE_URL}logo.webp`} alt="불러오는 중" className="login-logo" /></main>;
+  if (phase === 'loading') return <main className="app login" aria-label="불러오는 중"><div className="login-logo splash"><LogoMotion size={120} /></div></main>;
   if (phase === 'signedOut') return <Login />;
   if (phase === 'setPassword') return <SetPassword />;
   if (phase === 'noCouple') return <NoCouple />;
   if (phase === 'loadError') return <LoadError />;
   return (
+    <>
+    {!sheet && <PullRefresh />}
     <main className="app">
       {!online && <div className="offline" role="status">인터넷 연결이 끊겼어요. 연결되면 다시 저장할 수 있어요.</div>}
       <div className="pg pg1">
@@ -55,5 +59,6 @@ export default function App() {
       {sheet === 'inbox' && <Inbox />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
+    </>
   );
 }
