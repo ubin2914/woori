@@ -75,7 +75,7 @@ function demoInbox(): InboxItem[] {
   const now = Date.now(), h = 36e5, d = todaySeoul();
   return [
     { id: 'n1', kind: 'date_on', title: '파랑에게 데이트 요청이 왔어요!', body: '데이트 요청', url: `?date=${d}`, at: new Date(now - h).toISOString(), readAt: null },
-    { id: 'n2', kind: 'date_on', title: '나도 보고 싶어', body: '데이트 확정', url: `?date=${d}`, at: new Date(now - 3 * h).toISOString(), readAt: null },
+    { id: 'n2', kind: 'date_on', title: '나도 보고 싶어', body: '우리 데이트 확정', url: `?date=${d}`, at: new Date(now - 3 * h).toISOString(), readAt: null },
     { id: 'n3', kind: 'anniversary_on', title: '내일은 크리스마스 이브!', body: '12월 24일 (목) · 크리스마스 이브', url: '?date=2026-12-24', at: new Date(now - 26 * h).toISOString(), readAt: new Date(now).toISOString() },
     { id: 'n4', kind: 'date_on', title: '다른 날 만날까?🥺', body: '12월 9일 요청', url: '?date=2026-12-09', at: new Date(now - 74 * h).toISOString(), readAt: new Date(now).toISOString() },
   ];
@@ -125,7 +125,7 @@ export const useStore = create<State & Actions>((set, get) => {
     const r = await sb.from('date_words').select('*').order('created_at');
     if (!r.error) set({ words: (r.data ?? []).map(mWord) });
   }
-  // 오늘의 한장: rows plus short-lived signed links to the private photos
+  // 우리의 한장: rows plus short-lived signed links to the private photos
   async function loadShots() {
     const r = await sb.from('day_shots').select('*').order('date', { ascending: false });
     if (r.error) return;

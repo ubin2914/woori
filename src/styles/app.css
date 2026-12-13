@@ -874,3 +874,5 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .sd-ic { width: 32px; height: 32px; border-radius: 10px; border: 0; background: none; display: grid; place-items: center; color: var(--text2); }
 .sd-ic svg { width: 17px; height: 17px; stroke-width: 1.5; }
 .sd-words { margin-top: 18px; border-top: 1px solid #E6E8EC; padding-top: 14px; }
+.rp-card.rp-date { background: var(--date-bg); }
+.rp-card.rp-date small, .rp-card.rp-date > b, .rp-card.rp-date .muted { color: var(--date-ink); }

@@ -114,7 +114,7 @@ async function onRow(table: string, op: string, row: any, old: any) {
   if (table === 'day_shots' && op === 'INSERT') {
     const ms = await membersOf(row.couple_id);
     const to = ms.find((m) => m.user_id !== row.author_id); if (!to) return 0;
-    return sendTo(to.user_id, 'date_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 오늘의 한장을 보냈어요`, body: row.text ?? '', url: `${APP}?shot=${row.date}`, tag: `shot-${row.id}` });
+    return sendTo(to.user_id, 'date_on', { title: `${josa(nameOf(ms.find((m) => m.user_id === row.author_id)), '이', '가')} 우리의 한장을 보냈어요`, body: row.text ?? '', url: `${APP}?shot=${row.date}`, tag: `shot-${row.id}` });
   }
   if (table === 'events' && op === 'INSERT') {
     if (row.visibility !== 'shared') return 0; // private events never notify anyone
@@ -164,7 +164,7 @@ async function daily() {
   return n;
 }
 
-/** Daily 21:00 Seoul: today's date → ask for 오늘의 한장; yesterday's date still missing a photo → one more nudge. */
+/** Daily 21:00 Seoul: today's date → ask for 우리의 한장; yesterday's date still missing a photo → one more nudge. */
 async function evening() {
   const today = todaySeoul(), yday = addDays(today, -1);
   const reqs = (await db.from('date_requests').select('couple_id, date').eq('status', 'confirmed').in('date', [today, yday])).data ?? [];
@@ -177,7 +177,7 @@ async function evening() {
       if (shots.some((s) => s.author_id === m.user_id)) continue;
       const first = r.date === today;
       if (!(await once(m.user_id, first ? 'shot' : 'shot2', r.date))) continue;
-      n += await sendTo(m.user_id, 'date_on', { title: first ? '오늘의 한장을 남겨 주세요 📷' : '지난 데이트 앨범을 채워 주세요!', body: '', url: `${APP}?shot=${r.date}`, tag: `shotask-${r.date}` });
+      n += await sendTo(m.user_id, 'date_on', { title: first ? '우리의 한장을 남겨 주세요 📷' : '지난 우리 데이트 앨범을 채워 주세요!', body: '', url: `${APP}?shot=${r.date}`, tag: `shotask-${r.date}` });
     }
   }
   return n;

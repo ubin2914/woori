@@ -9,7 +9,7 @@ import { annivColor, annivIcon } from '../lib/annivIcons';
 import { useAnnivInput, useToday } from './hooks';
 import { Tile, useShotDays } from './Album';
 
-/** Monthly report: days together, how many dates, wishes done, the days we spent, and that month's 오늘의 한장. */
+/** Monthly report: days together, how many dates, wishes done, the days we spent, and that month's 우리의 한장. */
 export function Report() {
   const s = useStore();
   const today = useToday();
@@ -23,7 +23,9 @@ export function Report() {
 
   const datesIn = (a: Ym) => new Set(s.requests.filter((r) => r.status === 'confirmed' && ymOf(r.date) === a && r.date <= today).map((r) => r.date)).size;
   const n = datesIn(ym), prev = datesIn(addMonths(ym, -1));
-  const annivs = anniversariesBetween(inp, first, end).filter((a) => !(a.kind === 'start' && a.date === inp.startedOn));
+  // only anniversaries we actually spent together: days that are also a confirmed date
+  const ours = new Set(s.requests.filter((r) => r.status === 'confirmed').map((r) => r.date));
+  const annivs = anniversariesBetween(inp, first, end).filter((a) => ours.has(a.date));
   const shots = useShotDays().filter((x) => ymOf(x.date) === ym && (x.mine || x.theirs)).reverse();
   const pairs = shots.filter((x) => x.mine && x.theirs).length;
 
@@ -52,24 +54,24 @@ export function Report() {
       <div className="page-b rp">
         {current && <p className="muted small rp-live">이번 달은 아직 쌓이는 중이에요</p>}
         <div className="rp-card rp-big">
-          <small>함께한 지</small>
+          <small>우리가 함께한 지</small>
           <b>{started ? `D+${dayCount(inp.startedOn, end).toLocaleString()}` : '-'}</b>
         </div>
         <div className="rp-two">
-          <div className="rp-card">
-            <small>데이트</small>
+          <div className="rp-card rp-date">
+            <small>우리 데이트</small>
             <b>{n}번</b>
             <span className="muted small">{diff === 0 ? '지난달과 같아요' : `지난달보다 ${diff > 0 ? '+' : ''}${diff}`}</span>
           </div>
           <div className="rp-card">
-            <small>이룬 위시</small>
+            <small>우리가 이룬 위시</small>
             <b>{wish ? `${wish.done}/${wish.all}` : '…'}</b>
             <span className="rp-bar"><i style={{ width: wish && wish.all ? `${(wish.done / wish.all) * 100}%` : 0 }} /></span>
           </div>
         </div>
         <div className="rp-card">
-          <h4>함께 보낸 기념일</h4>
-          {!annivs.length ? <p className="muted small">이달엔 기념일이 없었어요</p> : (
+          <h4>우리가 함께한 기념일</h4>
+          {!annivs.length ? <p className="muted small">이달엔 함께한 기념일이 없었어요</p> : (
             <ul className="rp-list">
               {annivs.map((a) => (
                 <li key={a.date + a.name}>
@@ -81,8 +83,8 @@ export function Report() {
           )}
         </div>
         <div className="rp-card">
-          <h4>오늘의 한장 {pairs}쌍</h4>
-          {!shots.length ? <p className="muted small">이달엔 남긴 사진이 없어요</p> : (
+          <h4>우리의 한장 {pairs}쌍</h4>
+          {!shots.length ? <p className="muted small">이달엔 우리 사진이 없어요</p> : (
             <div className="rp-shots">{shots.map((x) => <button key={x.date} type="button" className="tl" onClick={() => s.openShot(x.date)}><Tile day={x} /></button>)}</div>
           )}
         </div>

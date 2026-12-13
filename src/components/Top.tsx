@@ -32,7 +32,7 @@ export function Hero() {
   // today's anniversary: our own sticker icon, and the name in the icon's colour
   const a0 = ann[0];
   const annEl = a0 ? (() => { const ic = annivIcon(a0), col = annivColor(a0); return <span style={col ? { color: col } : undefined}>오늘은 {a0.name}{ic ? <img className="hero-ico" src={ic} alt="" aria-hidden="true" width={18} height={18} /> : ` ${DAY_EMOJI[a0.key] ?? EMO[a0.kind] ?? ''}`}</span>; })() : null;
-  const parts_ = dateToday ? [ann.length ? '데이트가 있어요' : '오늘 데이트가 있어요'] : [];
+  const parts_ = dateToday ? [ann.length ? '우리 데이트가 있어요' : '오늘 우리 데이트가 있어요'] : [];
   return (
     <section className="hero" aria-label="함께한 날">
       <p className="hero-k">우리가 함께한 날</p>
@@ -74,7 +74,7 @@ export function Upcoming() {
   if (!a) return null;
   return (
     <section className="sec">
-      <div className="sec-h"><h2>다가오는 날</h2></div>
+      <div className="sec-h"><h2>우리의 다가오는 날</h2></div>
       <button className="upc" onClick={() => openDay(a.date)}>
         {annivIcon(a) && <img className="upc-ico" src={annivIcon(a)} alt="" aria-hidden="true" width={16} height={16} />}<span className="upc-t"><b style={{ color: annivColor(a) }}>{a.name}</b><span className="muted small">{fmtShort(a.date)}</span></span>
         <span className="tag anniv">{dday(today, a.date)}</span>

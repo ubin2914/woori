@@ -42,7 +42,7 @@ export function DaySheet() {
   const words = record ? s.words.filter((w) => w.ref === (record.batch ?? record.id)) : [];
 
   // short status line under the title
-  const status = req?.status === 'confirmed' ? '데이트 확정'
+  const status = req?.status === 'confirmed' ? '우리 데이트 확정'
     : req?.status === 'pending' ? (req.requesterId === me.id ? `${pName}의 답을 기다리는 중` : `${pName}에게 데이트 요청이 왔어요!`)
     : s.requests.some((r) => r.date === d && r.status === 'declined' && r.requesterId === me.id) ? `${josa(pName, '이', '가')} 다른 날 만나자고 했어요`
     : info.unavailableBy.length ? (myOff && partnerOff ? '둘 다 못 만나는 날' : myOff ? '내가 못 만나는 날' : `${josa(pName, '이', '가')} 못 만나는 날`)
@@ -81,7 +81,7 @@ export function DaySheet() {
 
       {record && !(d > today) && (() => {
         const n = s.shots.filter((x) => x.date === d).length;
-        return <button className="shot-row" onClick={() => s.openShot(d)}><Camera /><span>오늘의 한장</span><span className="muted small">{n >= 2 ? '완성' : n === 1 ? (s.shots.some((x) => x.date === d && x.authorId === me.id) ? `${pName} 기다리는 중` : `${josa(pName, '이', '가')} 보냈어요`) : '아직 없어요'}</span></button>;
+        return <button className="shot-row" onClick={() => s.openShot(d)}><Camera /><span>우리의 한장</span><span className="muted small">{n >= 2 ? '완성' : n === 1 ? (s.shots.some((x) => x.date === d && x.authorId === me.id) ? `${pName} 기다리는 중` : `${josa(pName, '이', '가')} 보냈어요`) : '아직 없어요'}</span></button>;
       })()}
 
       <h4 className="day-h">일정</h4>
@@ -191,7 +191,7 @@ function DatePop({ d, m, day, past, info, close }: { d: string; m: number; day: 
     <Popup icon={<Heart className="heart-fill" />} tone="yel" title={`${m}월 ${day}일 데이트를 기록할까요?`} text={'제목은 달력에 보여요.'} close={close}
       extra={<RecFields title={title} setTitle={setTitle} memo={msg} setMemo={setMsg} />}>
       <button className="btn icon-only" onClick={close} aria-label="취소"><Trash2 /></button>
-      <button ref={hapticTrigger} className="btn icon-only yel" disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg, title)) { s.showToast('데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
+      <button ref={hapticTrigger} className="btn icon-only yel" disabled={s.busy} onClick={async () => { haptic(); if (await s.recordDates([d], msg, title)) { s.showToast('우리 데이트를 기록했어요'); close(); } }} aria-label="기록"><Check /></button>
     </Popup>
   );
   return (

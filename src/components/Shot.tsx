@@ -13,7 +13,7 @@ const SEEN = 'woori-seen-shot:';
 const seen = (id: string) => { try { return localStorage.getItem(SEEN + id) === '1'; } catch { return true; } };
 const markSeen = (id: string) => { try { localStorage.setItem(SEEN + id, '1'); } catch { /* private mode */ } };
 
-/** 오늘의 한장 for one date: my half on the left, the partner's on the right. Two photos = done. */
+/** 우리의 한장 for one date: my half on the left, the partner's on the right. Two photos = done. */
 export function ShotSheet() {
   const s = useStore();
   const today = useToday();
@@ -47,7 +47,7 @@ export function ShotSheet() {
     if (!file && !mine) return pick.current?.click();
     if (await s.saveShot(d, file, text)) {
       setFile(null); setPreview(null); setEdit(false);
-      s.showToast(theirs ? '오늘의 한장이 완성됐어요' : `${pName}에게 보냈어요`);
+      s.showToast(theirs ? '우리의 한장이 완성됐어요' : `${pName}에게 보냈어요`);
     }
   };
   const remove = async () => { if (mine && (await s.deleteShot(mine.id))) { setAsk(false); setText(''); s.showToast('내 사진을 지웠어요'); } };
@@ -72,14 +72,14 @@ export function ShotSheet() {
   );
   if (raw) return <Cropper file={raw} onDone={fitted} onCancel={() => setRaw(null)} />;
   return (
-    <div className="page shot-page" role="dialog" aria-modal="true" aria-label="오늘의 한장">
+    <div className="page shot-page" role="dialog" aria-modal="true" aria-label="우리의 한장">
       <header className="page-h inbox-h">
         <button className="icon-btn sq" onClick={s.closeSheet} aria-label="뒤로"><ChevronLeft /></button>
         <h1>{m}월 {day}일</h1>
         <span className="inbox-h-sp" />
       </header>
       <div className="page-b">
-        <p className="muted small sd-sub">{[title, mine && theirs ? '완성' : '오늘의 한장'].filter(Boolean).join(' · ')}</p>
+        <p className="muted small sd-sub">{[title, mine && theirs ? '완성' : '우리의 한장'].filter(Boolean).join(' · ')}</p>
         {!ok ? <p className="muted small" style={{ textAlign: 'center', marginTop: 20 }}>확정된 데이트 날, 그날부터 올릴 수 있어요.</p> : <>
           <div className="sd-pair">
             {slot(mine, true, me.color)}
@@ -119,7 +119,7 @@ export function ShotSheet() {
 /** AirDrop-style arrival: blur, two rings in the sender's colour, "from 이름", then the photo opens out of a circle. */
 function AirDrop({ shot, name, color, hasMine, onClose, onLater }: { shot: DayShot; name: string; color: string; hasMine: boolean; onClose(): void; onLater(): void }) {
   return createPortal(
-    <div className="ad" role="dialog" aria-modal="true" aria-label={`${name}의 오늘의 한장`}>
+    <div className="ad" role="dialog" aria-modal="true" aria-label={`${name}의 우리의 한장`}>
       <div className="ad-blur" onClick={onLater} />
       <i className={`ad-ring bd-${color}`} /><i className={`ad-ring b bd-${color}`} />
       <p className="ad-from">{josa(name, '이', '가')} 보냈어요</p>

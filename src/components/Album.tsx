@@ -39,17 +39,17 @@ export function Album() {
     if (g && g.label === label) g.list.push(x); else groups.push({ label, list: [x] });
   }
   return (
-    <div className="page album-page" role="dialog" aria-modal="true" aria-label="앨범">
+    <div className="page album-page" role="dialog" aria-modal="true" aria-label="우리 앨범">
       <header className="page-h">
         <button className="icon-btn sq" onClick={s.closeSheet} aria-label="뒤로"><ChevronLeft /></button>
       </header>
       <div className="page-b">
-        <h1 className="large">앨범</h1>
+        <h1 className="large">우리 앨범</h1>
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>전체</button>
           <button role="tab" aria-selected={tab === 'fill'} className={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>채울 날</button>
         </div>
-        {!groups.length && <p className="muted small inbox-empty">{tab === 'all' ? '아직 올린 사진이 없어요' : '채울 날이 없어요'}</p>}
+        {!groups.length && <p className="muted small inbox-empty">{tab === 'all' ? '아직 우리 사진이 없어요' : '채울 날이 없어요'}</p>}
         {groups.map((g) => (
           <section key={g.label} className="al-g">
             <h4 className="al-m">{g.label}</h4>
@@ -93,11 +93,11 @@ export function AlbumHome() {
         return (
           <section className="sec">
             <div className="sec-h"><h2>우리 앨범</h2></div>
-            <button type="button" className="folder" onClick={s.openAlbum} aria-label="앨범 열기">
+            <button type="button" className="folder" onClick={s.openAlbum} aria-label="우리 앨범 열기">
               <span className="folder-back" aria-hidden="true">
                 {[0, 1, 2].map((k) => pics[k]
                   ? <img key={k} className={`fp fp${k}`} src={pics[k].url!} alt="" />
-                  : <span key={k} className={`fp fp${k} fp-note`}>{k === 0 ? <><small>NOTE</small>첫 한장을<br />남겨 보세요</> : ''}</span>)}
+                  : <span key={k} className={`fp fp${k} fp-note`}>{k === 0 ? <><small>NOTE</small>우리의 첫 한장</> : ''}</span>)}
               </span>
               <span className="folder-front">
                 <b>{mo}월의 우리</b>
