@@ -1,6 +1,6 @@
 // Placeholder photos for the preview build: flat shapes, no real pictures.
 import { addDays, todaySeoul } from '../lib/date';
-import type { DayShot } from './types';
+import type { AlbumPhoto, DayShot, UserAlbum } from './types';
 
 const pic = (sky: string, a: string, b: string) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${sky}"/><circle cx="215" cy="110" r="40" fill="#F4EBDD"/><path d="M40 400V270a55 55 0 0 1 110 0v130Z" fill="${a}"/><path d="M120 400V240a65 65 0 0 1 130 0v160Z" fill="${b}"/></svg>`);
@@ -14,4 +14,19 @@ export function demoShots(): DayShot[] {
     { id: 's4', date: addDays(T, -34), authorId: 'a', path: 'demo', text: '팝콘 반반', url: pic('#C7CFBD', '#7D8577', '#9AA194'), at },
     { id: 's5', date: addDays(T, -34), authorId: 'b', path: 'demo', text: '졸았음', url: pic('#CCD5DB', '#7A8087', '#959DA5'), at },
   ];
+}
+
+// a 인생네컷-style strip: tall, four frames
+const strip = (c: string) => 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 600"><rect width="200" height="600" fill="#222"/>${[0, 1, 2, 3].map((i) => `<rect x="12" y="${12 + i * 140}" width="176" height="128" fill="${c}"/>`).join('')}</svg>`);
+export function demoAlbums(): { albums: UserAlbum[]; albumPhotos: AlbumPhoto[] } {
+  const at = new Date().toISOString();
+  return {
+    albums: [{ id: 'al1', name: '인생네컷', createdBy: 'a', at }],
+    albumPhotos: [
+      { id: 'ap1', albumId: 'al1', authorId: 'a', path: 'demo', w: 200, h: 600, url: strip('#E7C9C4'), at },
+      { id: 'ap2', albumId: 'al1', authorId: 'b', path: 'demo', w: 200, h: 600, url: strip('#C9D3D8'), at },
+      { id: 'ap3', albumId: 'al1', authorId: 'a', path: 'demo', w: 600, h: 400, url: strip('#D6D0BF'), at },
+    ],
+  };
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Camera, ChevronLeft, ChevronRight, Heart, Mail } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Camera, ChevronLeft, ChevronRight, Heart, Mail, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { addMonths, parts, todaySeoul, ymOf } from '../lib/date';
@@ -24,24 +25,67 @@ const Half = ({ x }: { x?: DayShot }) => (x?.url ? <div><img src={x.url} alt="" 
 export const Tile = ({ day }: { day: ShotDay }) => <div className="tile"><Half x={day.mine} /><Half x={day.theirs} /></div>;
 const md = (d: string) => { const [, m, x] = parts(d); return `${m}월 ${x}일`; };
 
-/** Apple-Photos-like album: large title, 전체 / 채울 날, months, two-column tiles. A tile opens that day. */
+// which folder was open, so coming back from a day keeps it
+let lastView: View = { k: 'top' };
+type View = { k: 'top' } | { k: 'month'; ym: string } | { k: 'custom'; id: string };
+
+/** A folder: up to three photos fanned behind a label. */
+function Folder({ pics, title, sub, onClick, add }: { pics: (string | null)[]; title: string; sub: string; onClick(): void; add?: boolean }) {
+  return (
+    <button type="button" className={`mf${add ? ' add' : ''}`} onClick={onClick}>
+      <span className="mf-stack" aria-hidden="true">
+        {add ? <span className="mf-plus"><Plus /></span> : [0, 1, 2].map((k) => pics[k] ? <img key={k} className={`mf-p mf${k}`} src={pics[k]!} alt="" loading="lazy" /> : <span key={k} className={`mf-p mf${k} mf-empty`} />)}
+      </span>
+      <b>{title}</b>
+      <span>{sub}</span>
+    </button>
+  );
+}
+
+/** 우리 앨범: 전체 = month folders + albums we made; 채울 날 = days still missing a photo. */
 export function Album() {
   const s = useStore();
   const days = useShotDays();
-  const [tab, setTab] = useState<'all' | 'fill'>(() => (days.some((x) => x.mine || x.theirs) ? 'all' : 'fill'));
-  const list = days.filter((x) => (tab === 'all' ? x.mine || x.theirs : !x.mine || !x.theirs));
+  const [tab, setTab] = useState<'all' | 'fill'>(() => (days.some((x) => x.mine || x.theirs) || s.albums.length ? 'all' : 'fill'));
+  const [view, setView_] = useState<View>(() => (s.shotDate ? lastView : { k: 'top' })); // back from a day: same folder
+  const setView = (v: View) => { lastView = v; setView_(v); };
+  const [making, setMaking] = useState(false);
   const year = todaySeoul().slice(0, 4);
-  const groups: { label: string; list: ShotDay[] }[] = [];
-  for (const x of list) {
-    const [y, m] = parts(x.date);
-    const label = String(y) === year ? `${m}월` : `${y}년 ${m}월`;
-    const g = groups[groups.length - 1];
-    if (g && g.label === label) g.list.push(x); else groups.push({ label, list: [x] });
+  const label = (d: string) => { const [y, m] = parts(d); return String(y) === year ? `${m}월` : `${y}년 ${m}월`; };
+  const close = () => { lastView = { k: 'top' }; s.closeSheet(); };
+
+  if (view.k === 'custom') {
+    const a = s.albums.find((x) => x.id === view.id);
+    if (a) return <CustomAlbum id={a.id} back={() => setView({ k: 'top' })} />;
   }
+  if (view.k === 'month') {
+    const list = days.filter((x) => (x.mine || x.theirs) && ymOf(x.date) === view.ym);
+    return (
+      <div className="page album-page" role="dialog" aria-modal="true" aria-label={label(`${view.ym}-01`)}>
+        <header className="page-h inbox-h">
+          <button className="icon-btn sq" onClick={() => setView({ k: 'top' })} aria-label="우리 앨범으로"><ChevronLeft /></button>
+          <h1>{label(`${view.ym}-01`)}</h1>
+          <span className="inbox-h-sp" />
+        </header>
+        <div className="page-b">
+          <div className="al-grid">{list.map((x) => <DayTile key={x.date} x={x} />)}</div>
+        </div>
+      </div>
+    );
+  }
+
+  const shown = days.filter((x) => x.mine || x.theirs);
+  const months: { ym: string; list: ShotDay[] }[] = [];
+  for (const x of shown) { const ym = ymOf(x.date); const g = months[months.length - 1]; if (g && g.ym === ym) g.list.push(x); else months.push({ ym, list: [x] }); }
+  const fill = days.filter((x) => !x.mine || !x.theirs);
+  const fillGroups: { label: string; list: ShotDay[] }[] = [];
+  for (const x of fill) { const l = label(x.date); const g = fillGroups[fillGroups.length - 1]; if (g && g.label === l) g.list.push(x); else fillGroups.push({ label: l, list: [x] }); }
+  const picsOf = (list: ShotDay[]) => list.flatMap((x) => [x.mine?.url, x.theirs?.url]).filter(Boolean).slice(0, 3) as string[];
+
   return (
     <div className="page album-page" role="dialog" aria-modal="true" aria-label="우리 앨범">
       <header className="page-h">
-        <button className="icon-btn sq" onClick={s.closeSheet} aria-label="뒤로"><ChevronLeft /></button>
+        <button className="icon-btn sq" onClick={close} aria-label="뒤로"><ChevronLeft /></button>
       </header>
       <div className="page-b">
         <h1 className="large">우리 앨범</h1>
@@ -49,22 +93,117 @@ export function Album() {
           <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>전체</button>
           <button role="tab" aria-selected={tab === 'fill'} className={tab === 'fill' ? 'on' : ''} onClick={() => setTab('fill')}>채울 날</button>
         </div>
-        {!groups.length && <p className="muted small inbox-empty">{tab === 'all' ? '아직 우리 사진이 없어요' : '채울 날이 없어요'}</p>}
-        {groups.map((g) => (
-          <section key={g.label} className="al-g">
-            <h4 className="al-m">{g.label}</h4>
-            <div className="al-grid">
-              {g.list.map((x) => (
-                <button key={x.date} type="button" className="tl" onClick={() => s.openShot(x.date, true)}>
-                  <Tile day={x} />
-                  <b>{md(x.date)}</b>
-                  <span>{x.title || ' '}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
+        {tab === 'all' ? <>
+          <h4 className="al-m">우리의 한장</h4>
+          {!months.length ? <p className="muted small al-none">아직 우리 사진이 없어요</p> : (
+            <div className="mf-grid">{months.map((g) => <Folder key={g.ym} pics={picsOf(g.list)} title={label(`${g.ym}-01`)} sub={`${g.list.length}일`} onClick={() => setView({ k: 'month', ym: g.ym })} />)}</div>
+          )}
+          <h4 className="al-m" style={{ marginTop: 22 }}>우리가 만든 앨범</h4>
+          <div className="mf-grid">
+            {s.albums.map((a) => { const ps = s.albumPhotos.filter((p) => p.albumId === a.id); return (
+              <Folder key={a.id} pics={ps.slice(-3).reverse().map((p) => p.url)} title={a.name} sub={`${ps.length}장`} onClick={() => setView({ k: 'custom', id: a.id })} />
+            ); })}
+            <Folder add pics={[]} title="앨범 만들기" sub="인생네컷 등" onClick={() => setMaking(true)} />
+          </div>
+        </> : <>
+          {!fillGroups.length && <p className="muted small inbox-empty">채울 날이 없어요</p>}
+          {fillGroups.map((g) => (
+            <section key={g.label} className="al-g">
+              <h4 className="al-m">{g.label}</h4>
+              <div className="al-grid">{g.list.map((x) => <DayTile key={x.date} x={x} />)}</div>
+            </section>
+          ))}
+        </>}
       </div>
+      {making && <NameBox title="새 앨범" initial="" onCancel={() => setMaking(false)} onSave={async (n) => { const id = await s.createAlbum(n); setMaking(false); if (id) setView({ k: 'custom', id }); }} />}
+    </div>
+  );
+}
+
+function DayTile({ x }: { x: ShotDay }) {
+  const s = useStore();
+  return (
+    <button type="button" className="tl" onClick={() => s.openShot(x.date, true)}>
+      <Tile day={x} />
+      <b>{md(x.date)}</b>
+      <span>{x.title || '\u00a0'}</span>
+    </button>
+  );
+}
+
+function NameBox({ title, initial, onCancel, onSave }: { title: string; initial: string; onCancel(): void; onSave(n: string): void }) {
+  const [n, setN] = useState(initial);
+  return createPortal(
+    <>
+      <div className="scrim top" />
+      <div className="modal pop2" role="dialog" aria-modal="true" aria-label={title}>
+        <h3>{title}</h3>
+        <input className="input" value={n} onChange={(e) => setN(e.target.value.slice(0, 20))} placeholder="앨범 이름 (20자)" autoFocus maxLength={20} />
+        <div className="two-btn">
+          <button className="btn" onClick={onCancel}>취소</button>
+          <button className="btn yel" disabled={!n.trim()} onClick={() => onSave(n)}>저장</button>
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+/** An album we made: photos keep their own shape, two columns; add many at once; no notifications. */
+function CustomAlbum({ id, back }: { id: string; back(): void }) {
+  const s = useStore();
+  const a = s.albums.find((x) => x.id === id)!;
+  const photos = s.albumPhotos.filter((p) => p.albumId === id);
+  const pick = useRef<HTMLInputElement>(null);
+  const [menu, setMenu] = useState(false);
+  const [rename, setRename] = useState(false);
+  const [askDel, setAskDel] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [askPhoto, setAskPhoto] = useState(false);
+  const mineAlbum = a.createdBy === s.meId;
+  const cols: typeof photos[] = [[], []];
+  const hgt = [0, 0];
+  for (const p of photos) { const c = hgt[0] <= hgt[1] ? 0 : 1; cols[c].push(p); hgt[c] += p.h / p.w; }
+  const one = open ? photos.find((p) => p.id === open) : null;
+  return (
+    <div className="page album-page" role="dialog" aria-modal="true" aria-label={a.name}>
+      <header className="page-h inbox-h">
+        <button className="icon-btn sq" onClick={back} aria-label="우리 앨범으로"><ChevronLeft /></button>
+        <h1>{a.name}</h1>
+        {mineAlbum ? <button className="icon-btn sq" onClick={() => setMenu(!menu)} aria-label="앨범 설정"><MoreHorizontal /></button> : <span className="inbox-h-sp" />}
+      </header>
+      {menu && <div className="ca-menu">
+        <button onClick={() => { setMenu(false); setRename(true); }}><Pencil />이름 바꾸기</button>
+        <button className="del" onClick={() => { setMenu(false); setAskDel(true); }}><Trash2 />앨범 삭제</button>
+      </div>}
+      <div className="page-b">
+        <p className="muted small sd-sub">{photos.length}장</p>
+        {askDel && <div className="ca-ask">앨범을 삭제할까요? 안의 사진도 같이 지워져요.
+          <div className="two-btn"><button className="btn" onClick={() => setAskDel(false)}>취소</button>
+          <button className="btn danger-t" disabled={s.busy} onClick={async () => { if (await s.deleteAlbum(id)) back(); }}>삭제</button></div>
+        </div>}
+        <div className="ca-cols">
+          {cols.map((c, k) => <div key={k} className="ca-col">{c.map((p) => (
+            <button key={p.id} type="button" className="ca-ph" onClick={() => { setOpen(p.id); setAskPhoto(false); }} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
+              {p.url && <img src={p.url} alt="" loading="lazy" />}
+            </button>
+          ))}</div>)}
+        </div>
+        {!photos.length && <p className="muted small inbox-empty">아직 사진이 없어요</p>}
+        <input ref={pick} type="file" accept="image/*" multiple hidden onChange={async (e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) { const n = await s.addAlbumPhotos(id, fs); if (n) s.showToast(`${n}장 올렸어요`); } }} />
+        <button className="btn yel block ca-add" disabled={s.busy} onClick={() => pick.current?.click()}><Plus />{s.busy ? '올리는 중…' : '사진 추가'}</button>
+      </div>
+      {rename && <NameBox title="이름 바꾸기" initial={a.name} onCancel={() => setRename(false)} onSave={async (n) => { if (await s.renameAlbum(id, n)) setRename(false); }} />}
+      {one && createPortal(
+        <div className="ca-view" role="dialog" aria-modal="true">
+          <div className="ca-view-top">
+            <button className="crop-t" onClick={() => setOpen(null)}>닫기</button>
+            {one.authorId === s.meId && (askPhoto
+              ? <span className="ca-view-ask">삭제할까요? <button className="crop-t" onClick={() => setAskPhoto(false)}>취소</button><button className="crop-t del" onClick={async () => { if (await s.deleteAlbumPhoto(one.id)) setOpen(null); }}>삭제</button></span>
+              : <button className="crop-t" onClick={() => setAskPhoto(true)} aria-label="사진 삭제"><Trash2 /></button>)}
+          </div>
+          <div className="ca-view-mid" onClick={() => setOpen(null)}>{one.url && <img src={one.url} alt="" />}</div>
+        </div>, document.body)}
     </div>
   );
 }

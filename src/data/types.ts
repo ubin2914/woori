@@ -19,3 +19,5 @@ export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish
 export interface DateWord { id: string; ref: string; date: string; authorId: string; text: string; at: string; kind: 'date' | 'shot' }
 export interface InboxItem { id: string; kind: string; title: string; body: string; url: string; at: string; readAt: string | null }
 export interface DayShot { id: string; date: string; authorId: string; path: string; text: string; url: string | null; at: string }
+export interface UserAlbum { id: string; name: string; createdBy: string; at: string }
+export interface AlbumPhoto { id: string; albumId: string; authorId: string; path: string; w: number; h: number; url: string | null; at: string }

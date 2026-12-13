@@ -5,8 +5,8 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
 import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
-import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord, DayShot } from './types';
-import { demoShots } from './demoShots';
+import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord, DayShot, UserAlbum, AlbumPhoto } from './types';
+import { demoShots, demoAlbums } from './demoShots';
 import { demoData, demoId } from './demo';
 
 export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'loadError' | 'ready';
@@ -25,6 +25,7 @@ interface State {
   inbox: InboxItem[];
   words: DateWord[];
   shots: DayShot[];
+  albums: UserAlbum[]; albumPhotos: AlbumPhoto[];
   busy: boolean;
   // ui
   month: Ym;
@@ -44,6 +45,8 @@ interface Actions {
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string, kind?: 'date' | 'shot'): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
   openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void;
+  createAlbum(name: string): Promise<string | null>; renameAlbum(id: string, name: string): Promise<boolean>; deleteAlbum(id: string): Promise<boolean>;
+  addAlbumPhotos(albumId: string, files: File[]): Promise<number>; deleteAlbumPhoto(id: string): Promise<boolean>;
   saveShot(d: Ymd, file: Blob | null, text: string): Promise<boolean>; deleteShot(id: string): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
@@ -138,15 +141,31 @@ export const useStore = create<State & Actions>((set, get) => {
     }
     set({ shots: rows.map((x) => ({ ...x, url: old.get(x.path) ?? null })) });
   }
+  // albums we make ourselves (인생네컷 etc.): photos keep their own shape, no notifications
+  async function loadAlbums() {
+    const a = await sb.from('albums').select('*').order('created_at', { ascending: false });
+    const p = await sb.from('album_photos').select('*').order('created_at');
+    if (a.error || p.error) return;
+    const old = new Map(get().albumPhotos.map((x) => [x.path, x.url]));
+    const need = (p.data ?? []).map((r: any) => r.path as string).filter((x) => !old.get(x));
+    if (need.length) {
+      const u = await sb.storage.from('shots').createSignedUrls(need, 60 * 60 * 12);
+      for (const x of u.data ?? []) if (x.path && x.signedUrl) old.set(x.path, x.signedUrl);
+    }
+    set({
+      albums: (a.data ?? []).map((r: any) => ({ id: r.id, name: r.name, createdBy: r.created_by, at: r.created_at })),
+      albumPhotos: (p.data ?? []).map((r: any) => ({ id: r.id, albumId: r.album_id, authorId: r.author_id, path: r.path, w: r.w, h: r.h, url: old.get(r.path) ?? null, at: r.created_at })),
+    });
+  }
   async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
-  async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadShots(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
+  async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadShots(), loadAlbums(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
 
   function subscribe(coupleId: string) {
     channel?.unsubscribe();
     const f = `couple_id=eq.${coupleId}`;
     const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
     let ch = sb.channel(`couple:${coupleId}`);
-    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['day_shots', loadShots], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['day_shots', loadShots], ['albums', loadAlbums], ['album_photos', loadAlbums], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
     ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `user_id=eq.${get().meId}` }, () => { loadInbox().catch(() => {}); });
     channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
   }
@@ -174,13 +193,13 @@ export const useStore = create<State & Actions>((set, get) => {
 
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
-    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], busy: false,
+    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], albums: [], albumPhotos: [], busy: false,
     shotDate: null, shotBack: false, reportMonth: null,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, shots: demoShots(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString(), kind: 'date' }], phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, shots: demoShots(), ...demoAlbums(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString(), kind: 'date' }], phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -276,6 +295,51 @@ export const useStore = create<State & Actions>((set, get) => {
         else ok(await sb.from('day_shots').insert({ couple_id: get().coupleId, date: d, author_id: get().meId, path, text: t }));
         if (mine && file && mine.path !== path) await sb.storage.from('shots').remove([mine.path]);
       }, loadShots);
+    },
+    async createAlbum(name) {
+      const n = name.trim().slice(0, 20); if (!n) return null;
+      if (DEMO) { const id = demoId(); set({ albums: [{ id, name: n, createdBy: get().meId, at: new Date().toISOString() }, ...get().albums] }); return id; }
+      const r = await sb.from('albums').insert({ couple_id: get().coupleId, name: n, created_by: get().meId }).select('id').single();
+      if (r.error) { get().showToast(errText(r.error)); return null; }
+      await loadAlbums().catch(() => {});
+      return r.data.id as string;
+    },
+    renameAlbum: (id, name) => {
+      const n = name.trim().slice(0, 20);
+      if (DEMO) { set({ albums: get().albums.map((a) => (a.id === id ? { ...a, name: n } : a)) }); return Promise.resolve(true); }
+      return act(async () => { ok(await sb.from('albums').update({ name: n }).eq('id', id)); }, loadAlbums);
+    },
+    deleteAlbum: (id) => {
+      if (DEMO) { set({ albums: get().albums.filter((a) => a.id !== id), albumPhotos: get().albumPhotos.filter((p) => p.albumId !== id) }); return Promise.resolve(true); }
+      return act(async () => {
+        const mine = get().albumPhotos.filter((p) => p.albumId === id && p.authorId === get().meId).map((p) => p.path);
+        ok(await sb.from('albums').delete().eq('id', id));
+        if (mine.length) await sb.storage.from('shots').remove(mine);
+      }, loadAlbums);
+    },
+    async addAlbumPhotos(albumId, files) {
+      let n = 0;
+      set({ busy: true });
+      try {
+        for (const f of files) {
+          const { blob, w, h } = await shrinkKeep(f, 2000);
+          if (DEMO) { set({ albumPhotos: [...get().albumPhotos, { id: demoId(), albumId, authorId: get().meId, path: 'demo', w, h, url: URL.createObjectURL(blob), at: new Date().toISOString() }] }); n++; continue; }
+          const path = `${get().coupleId}/albums/${albumId}/${get().meId}-${Date.now()}${n}.jpg`;
+          const up = await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg' });
+          if (up.error) { get().showToast(errText(up.error)); continue; }
+          const r = await sb.from('album_photos').insert({ album_id: albumId, couple_id: get().coupleId, author_id: get().meId, path, w, h });
+          if (r.error) { await sb.storage.from('shots').remove([path]); get().showToast(errText(r.error)); continue; }
+          n++;
+        }
+      } catch (e) { get().showToast(errText(e)); }
+      finally { set({ busy: false }); }
+      if (!DEMO) await loadAlbums().catch(() => {});
+      return n;
+    },
+    deleteAlbumPhoto: (id) => {
+      const x = get().albumPhotos.find((p) => p.id === id);
+      if (DEMO || !x) { set({ albumPhotos: get().albumPhotos.filter((p) => p.id !== id) }); return Promise.resolve(true); }
+      return act(async () => { ok(await sb.from('album_photos').delete().eq('id', id)); await sb.storage.from('shots').remove([x.path]); }, loadAlbums);
     },
     deleteShot: (id) => {
       const x = get().shots.find((s_) => s_.id === id);
@@ -447,6 +511,17 @@ export const useStore = create<State & Actions>((set, get) => {
     },
   };
 });
+
+/** Keep the photo's own shape; only shrink so the long side is at most `max` px. */
+async function shrinkKeep(f: Blob, max: number): Promise<{ blob: Blob; w: number; h: number }> {
+  const img = await createImageBitmap(f, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+  const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', 0.88));
+  return { blob, w: c.width, h: c.height };
+}
 
 /** Resize so the long side is at most `max` px and re-encode as JPEG. */
 async function shrinkTo(f: Blob, max: number, q: number): Promise<Blob> {
