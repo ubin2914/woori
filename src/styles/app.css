@@ -879,12 +879,14 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 /* album folders (month / our own) */
 .mf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
 .mf { display: block; border: 0; padding: 0; background: none; text-align: left; font: inherit; color: inherit; min-width: 0; }
-.mf-stack { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 16px; background: var(--board); box-shadow: var(--board-shadow); overflow: hidden; }
+.mf-stack { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 16px; }
 .mf-p { position: absolute; top: 18%; width: 46%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 6px rgba(60,63,72,.16); background: #E3E4E8; }
 .mf-p.mf0 { left: 8%; transform: rotate(-8deg); }
 .mf-p.mf1 { left: 27%; top: 13%; transform: rotate(1deg); z-index: 1; }
 .mf-p.mf2 { right: 8%; transform: rotate(9deg); }
-.mf-empty { background: #E8E9ED; }
+.mf-stack.n1 .mf0 { left: 27%; top: 13%; transform: rotate(-2deg); }
+.mf-stack.n2 .mf0 { left: 14%; transform: rotate(-7deg); }
+.mf-stack.n2 .mf1 { left: auto; right: 14%; top: 15%; transform: rotate(5deg); }
 .mf.add .mf-stack { display: grid; place-items: center; background: transparent; box-shadow: none; border: 1.5px dashed #C9CCD3; }
 .mf-plus { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--board); box-shadow: var(--raised); color: var(--strong); }
 .mf-plus svg { width: 22px; height: 22px; stroke-width: 1.5; }

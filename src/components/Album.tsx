@@ -33,10 +33,11 @@ type View = { k: 'top' } | { k: 'month'; ym: string } | { k: 'custom'; id: strin
 
 /** A folder: up to three photos fanned behind a label. */
 function Folder({ pics, title, sub, onClick, add }: { pics: (string | null)[]; title: string; sub: string; onClick(): void; add?: boolean }) {
+  const real = pics.filter((x): x is string => !!x).slice(0, 3); // only photos that exist, max 3
   return (
     <button type="button" className={`mf${add ? ' add' : ''}`} onClick={onClick}>
-      <span className="mf-stack" aria-hidden="true">
-        {add ? <span className="mf-plus"><Plus /></span> : [0, 1, 2].map((k) => pics[k] ? <img key={k} className={`mf-p mf${k}`} src={pics[k]!} alt="" loading="lazy" /> : <span key={k} className={`mf-p mf${k} mf-empty`} />)}
+      <span className={`mf-stack n${real.length}`} aria-hidden="true">
+        {add ? <span className="mf-plus"><Plus /></span> : real.map((src, k) => <img key={k} className={`mf-p mf${k}`} src={src} alt="" loading="lazy" />)}
       </span>
       <b>{title}</b>
       <span>{sub}</span>
