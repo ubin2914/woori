@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, ChevronLeft, ChevronRight, Heart, Mail, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../data/store';
@@ -167,6 +167,15 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
   const hgt = [0, 0];
   for (const p of photos) { const c = hgt[0] <= hgt[1] ? 0 : 1; cols[c].push(p); hgt[c] += p.h / p.w; }
   const one = open ? photos.find((p) => p.id === open) : null;
+  const idx = one ? photos.indexOf(one) : -1;
+  const swipe = useRef<number | null>(null);
+  // big view: swipe or arrow keys move through the album in the same order as the grid
+  const step = (d: number) => { const n = photos[idx + d]; if (n) { setOpen(n.id); setAskPhoto(false); } };
+  useEffect(() => {
+    if (!one) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); if (e.key === 'Escape') setOpen(null); };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  });
   return (
     <div className="page album-page" role="dialog" aria-modal="true" aria-label={a.name}>
       <header className="page-h inbox-h">
@@ -204,7 +213,14 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
               ? <span className="ca-view-ask">삭제할까요? <button className="crop-t" onClick={() => setAskPhoto(false)}>취소</button><button className="crop-t del" onClick={async () => { if (await s.deleteAlbumPhoto(one.id)) setOpen(null); }}>삭제</button></span>
               : <button className="crop-t" onClick={() => setAskPhoto(true)} aria-label="사진 삭제"><Trash2 /></button>)}
           </div>
-          <div className="ca-view-mid" onClick={() => setOpen(null)}>{one.url && <img src={one.url} alt="" />}</div>
+          <div className="ca-view-mid"
+            onTouchStart={(e) => { swipe.current = e.touches[0].clientX; }}
+            onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (swipe.current ?? 0); swipe.current = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); }}>
+            {idx > 0 && <button className="ca-nav l" onClick={() => step(-1)} aria-label="이전 사진"><ChevronLeft /></button>}
+            {one.url && <img key={one.id} src={one.url} alt="" />}
+            {idx < photos.length - 1 && <button className="ca-nav r" onClick={() => step(1)} aria-label="다음 사진"><ChevronRight /></button>}
+          </div>
+          <p className="ca-count">{idx + 1} / {photos.length}</p>
         </div>, document.body)}
     </div>
   );
