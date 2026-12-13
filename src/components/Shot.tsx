@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, Plus } from 'lucide-react';
+import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Words } from './DaySheet';
 import { memberById, useStore } from '../data/store';
 import type { DayShot } from '../data/types';
 import { parts } from '../lib/date';
@@ -30,6 +31,7 @@ export function ShotSheet() {
   const [preview, setPreview] = useState<string | null>(null);
   const [text, setText] = useState(mine?.text ?? '');
   const [ask, setAsk] = useState(false);
+  const [edit, setEdit] = useState(false); // saved = finished look; pencil brings the field back
   const pick = useRef<HTMLInputElement>(null);
   useEffect(() => { setText(mine?.text ?? ''); }, [mine?.id, mine?.text]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -44,7 +46,7 @@ export function ShotSheet() {
   const save = async () => {
     if (!file && !mine) return pick.current?.click();
     if (await s.saveShot(d, file, text)) {
-      setFile(null); setPreview(null);
+      setFile(null); setPreview(null); setEdit(false);
       s.showToast(theirs ? '오늘의 한장이 완성됐어요' : `${pName}에게 보냈어요`);
     }
   };
@@ -53,7 +55,9 @@ export function ShotSheet() {
   if (drop) return <AirDrop shot={drop} name={pName} color={partner.color} hasMine={!!mine}
     onClose={() => { markSeen(drop.id); setDrop(null); }} onLater={() => { markSeen(drop.id); s.closeSheet(); }} />;
 
-  const title = s.requests.find((r) => r.date === d && r.status === 'confirmed')?.title ?? '';
+  const rec = s.requests.find((r) => r.date === d && r.status === 'confirmed');
+  const title = rec?.title ?? '';
+  const writing = !mine || edit || !!file;
   const slot = (x: DayShot | undefined, isMine: boolean, color: string) => (
     <figure className="sd-f">
       {isMine ? (
@@ -63,7 +67,7 @@ export function ShotSheet() {
       ) : (
         <div className="sd-ph">{x?.url ? <img src={x.url} alt={`${pName} 사진`} /> : <span className="sd-wait">아직 안 올렸어요</span>}</div>
       )}
-      <figcaption className="cap4"><i className={`bg-${color}`} />{isMine ? (text.trim() || (mine ? '' : '나')) : (x?.text || pName)}</figcaption>
+      <figcaption className={`cap4 sd-cap${(isMine ? mine?.text : x?.text) ? '' : ' empty'}`}><i className={`bg-${color}`} />{isMine ? (writing ? text.trim() || '나' : mine?.text || '나') : (x?.text || pName)}</figcaption>
     </figure>
   );
   if (raw) return <Cropper file={raw} onDone={fitted} onCancel={() => setRaw(null)} />;
@@ -82,21 +86,30 @@ export function ShotSheet() {
             {slot(theirs, false, partner.color)}
           </div>
           <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
-          <input className="input shot-in" value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder="한마디 (20자)" />
-          {ask ? (
-            <div className="two-btn shot-acts">
-              <span className="shot-ask">내 사진을 삭제할까요?</span>
-              <button className="btn" onClick={() => setAsk(false)}>취소</button>
-              <button className="btn danger-t" disabled={s.busy} onClick={remove}>삭제</button>
+          {writing ? <>
+            <input className="input shot-in" value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder="한마디 (20자)" autoFocus={edit} />
+            {mine ? (
+              <div className="two-btn shot-acts">
+                <button className="btn" onClick={() => { setEdit(false); setText(mine.text); if (preview) URL.revokeObjectURL(preview); setFile(null); setPreview(null); }}>취소</button>
+                <button className="btn yel" disabled={s.busy || !changed} onClick={save}>저장</button>
+              </div>
+            ) : (
+              <button className="btn yel block shot-acts" disabled={s.busy} onClick={save}>올리기</button>
+            )}
+          </> : (
+            <div className="sd-own">
+              {ask ? (
+                <span className="word-ask">사진을 삭제할까요?
+                  <button type="button" onClick={() => setAsk(false)}>취소</button>
+                  <button type="button" className="del" disabled={s.busy} onClick={remove}>삭제</button>
+                </span>
+              ) : <>
+                <button type="button" className="sd-ic" onClick={() => setEdit(true)} aria-label="내 한마디 수정"><Pencil /></button>
+                <button type="button" className="sd-ic" onClick={() => setAsk(true)} aria-label="내 사진 삭제"><Trash2 /></button>
+              </>}
             </div>
-          ) : mine ? (
-            <div className="two-btn shot-acts">
-              <button className="btn" onClick={() => setAsk(true)}>삭제</button>
-              <button className="btn yel" disabled={s.busy || !changed} onClick={save}>저장</button>
-            </div>
-          ) : (
-            <button className="btn yel block shot-acts" disabled={s.busy} onClick={save}>올리기</button>
           )}
+          {rec && (mine || theirs) && <div className="sd-words"><Words req={rec} hint="댓글 달기" /></div>}
         </>}
       </div>
     </div>

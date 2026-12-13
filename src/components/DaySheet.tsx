@@ -312,7 +312,7 @@ function RangeWin({ a, b }: { a: string; b: string }) {
 }
 
 // 한마디 under a confirmed date: everyone reads, either of us writes, only the writer deletes
-function Words({ req }: { req: DateRequest }) {
+export function Words({ req, hint = '한마디' }: { req: DateRequest; hint?: string }) {
   const s = useStore();
   const [t, setT] = useState('');
   const [ask, setAsk] = useState<string | null>(null); // 한마디 waiting for a delete confirmation
@@ -337,7 +337,7 @@ function Words({ req }: { req: DateRequest }) {
         <div ref={end} />
       </div>}
       <div className="chat-in">
-        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder="한마디" maxLength={200} enterKeyHint="send" aria-label="한마디" />
+        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder={hint} maxLength={200} enterKeyHint="send" aria-label={hint} />
         {t.trim() && <button type="button" className="chat-send" onClick={send} aria-label="보내기"><Send /></button>}
       </div>
     </div>
