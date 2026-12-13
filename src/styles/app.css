@@ -707,3 +707,7 @@ html, body { touch-action: manipulation; }
 
 /* next date box: white so it stands out (2026-12-13) */
 .next, .next.raised, .next.empty { background: #FFFFFF; box-shadow: var(--board-shadow); }
+
+.word-ask { order: -1; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+.word-ask button { border: 0; border-radius: 12px; padding: 4px 10px; font: inherit; font-size: 12px; background: #E5E6EA; color: var(--text); }
+.word-ask button.del { background: #FBE3E4; color: #C2373C; }

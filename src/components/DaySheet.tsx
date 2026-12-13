@@ -310,6 +310,7 @@ function RangeWin({ a, b }: { a: string; b: string }) {
 function Words({ req }: { req: DateRequest }) {
   const s = useStore();
   const [t, setT] = useState('');
+  const [ask, setAsk] = useState<string | null>(null); // 한마디 waiting for a delete confirmation
   const list = s.words.filter((w) => w.ref === (req.batch ?? req.id));
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [list.length]);
@@ -321,7 +322,11 @@ function Words({ req }: { req: DateRequest }) {
         {list.map((w) => { const mine = w.authorId === s.meId; return (
           <div key={w.id} className={`bub-row${mine ? ' mine' : ''}`}>
             <span className={`bub ${memberById(s, w.authorId).color}`}>{w.text}</span>
-            {mine && <button type="button" className="word-x" onClick={() => s.deleteWord(w.id)} aria-label="한마디 지우기"><X /></button>}
+            {mine && ask !== w.id && <button type="button" className="word-x" onClick={() => setAsk(w.id)} aria-label="한마디 지우기"><X /></button>}
+            {mine && ask === w.id && <span className="word-ask">삭제할까요?
+              <button type="button" onClick={() => setAsk(null)}>취소</button>
+              <button type="button" className="del" onClick={async () => { setAsk(null); await s.deleteWord(w.id); }}>삭제</button>
+            </span>}
           </div>
         ); })}
         <div ref={end} />
