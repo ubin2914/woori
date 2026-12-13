@@ -5,7 +5,8 @@ import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { DEMO } from '../config';
 import { sb, errText, AUTH_LINK_TYPE } from '../lib/supabase';
 import { addMonths, monthGrid, todaySeoul, ymOf, type Ym, type Ymd } from '../lib/date';
-import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord } from './types';
+import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wish, InboxItem, DateWord, DayShot } from './types';
+import { demoShots } from './demoShots';
 import { demoData, demoId } from './demo';
 
 export type Phase = 'loading' | 'signedOut' | 'setPassword' | 'noCouple' | 'loadError' | 'ready';
@@ -23,11 +24,13 @@ interface State {
   notif: NotifPrefs;
   inbox: InboxItem[];
   words: DateWord[];
+  shots: DayShot[];
   busy: boolean;
   // ui
   month: Ym;
   selected: Ymd | null; rangeEnd: Ymd | null;
-  sheet: null | 'day' | 'event' | 'settings' | 'inbox';
+  sheet: null | 'day' | 'event' | 'settings' | 'inbox' | 'shot' | 'album' | 'report';
+  shotDate: Ymd | null; shotBack: boolean; reportMonth: Ym | null;
   editingId: string | null;
   toast: string | null;
 }
@@ -40,6 +43,8 @@ interface Actions {
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
+  openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void;
+  saveShot(d: Ymd, file: Blob | null, text: string): Promise<boolean>; deleteShot(id: string): Promise<boolean>;
   addWish(text: string): Promise<boolean>; toggleWish(id: string): Promise<boolean>; editWish(id: string, text: string): Promise<boolean>;
   deleteWish(id: string): Promise<boolean>; carryOver(): Promise<number | null>;
   updateMember(p: Partial<Pick<Member, 'name' | 'nickname' | 'birthday'>>): Promise<boolean>; setMyColor(c: Member['color']): Promise<boolean>;
@@ -56,6 +61,7 @@ const mReq = (r: any): DateRequest => ({ id: r.id, date: r.date, requesterId: r.
 const mWish = (r: any): Wish => ({ id: r.id, month: r.month, authorId: r.author_id, text: r.text, done: r.done, version: r.version });
 const mInbox = (r: any): InboxItem => ({ id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', url: r.url ?? '', at: r.created_at, readAt: r.read_at ?? null });
 const mWord = (r: any): DateWord => ({ id: r.id, ref: r.ref, date: r.date, authorId: r.author_id, text: r.text, at: r.created_at });
+const mShot = (r: any): DayShot => ({ id: r.id, date: r.date, authorId: r.author_id, path: r.path, text: r.text ?? '', url: null, at: r.created_at });
 const mNotif = (r: any): NotifPrefs => ({ all: r.all_on, date: r.date_on, shared: r.shared_on, wish: r.wish_on, anniversary: r.anniversary_on, offsets: r.anniversary_offsets });
 
 async function signedUrl(path: string | null): Promise<string | null> {
@@ -119,15 +125,28 @@ export const useStore = create<State & Actions>((set, get) => {
     const r = await sb.from('date_words').select('*').order('created_at');
     if (!r.error) set({ words: (r.data ?? []).map(mWord) });
   }
+  // 오늘의 한장: rows plus short-lived signed links to the private photos
+  async function loadShots() {
+    const r = await sb.from('day_shots').select('*').order('date', { ascending: false });
+    if (r.error) return;
+    const rows = (r.data ?? []).map(mShot);
+    const old = new Map(get().shots.map((x) => [x.path, x.url]));
+    const need = rows.filter((x) => !old.get(x.path)).map((x) => x.path);
+    if (need.length) {
+      const u = await sb.storage.from('shots').createSignedUrls(need, 60 * 60 * 12);
+      for (const x of u.data ?? []) if (x.path && x.signedUrl) old.set(x.path, x.signedUrl);
+    }
+    set({ shots: rows.map((x) => ({ ...x, url: old.get(x.path) ?? null })) });
+  }
   async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
-  async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
+  async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadShots(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
 
   function subscribe(coupleId: string) {
     channel?.unsubscribe();
     const f = `couple_id=eq.${coupleId}`;
     const on = (table: string, fn: () => Promise<void>) => (ch: RealtimeChannel) => ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: table === 'couples' ? `id=eq.${coupleId}` : f }, () => { fn().catch(() => {}); });
     let ch = sb.channel(`couple:${coupleId}`);
-    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
+    for (const [t, fn] of [['events', loadEvents], ['date_requests', loadRequests], ['unavailable_days', loadUnavailable], ['wishes', loadWishes], ['date_words', loadWords], ['day_shots', loadShots], ['members', loadPeople], ['couples', loadPeople]] as const) ch = on(t, fn)(ch);
     ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: 'inbox', filter: `user_id=eq.${get().meId}` }, () => { loadInbox().catch(() => {}); });
     channel = ch.subscribe((status) => { if (status === 'SUBSCRIBED') loadAll().catch(() => {}); });
   }
@@ -155,12 +174,13 @@ export const useStore = create<State & Actions>((set, get) => {
 
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
-    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], busy: false,
+    events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], busy: false,
+    shotDate: null, shotBack: false, reportMonth: null,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString() }], phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, shots: demoShots(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString() }], phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -226,10 +246,45 @@ export const useStore = create<State & Actions>((set, get) => {
       if (on) { const r = await sb.from('unavailable_days').upsert(ds.map((date) => ({ user_id: get().meId, couple_id: get().coupleId, date, batch })), { onConflict: 'user_id,date', ignoreDuplicates: true }); if (r.error) throw r.error; }
       else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).in('date', ds));
     }, loadUnavailable); },
-    closeSheet: () => set((s) => (s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
+    closeSheet: () => set((s) => (s.sheet === 'shot' && s.shotBack ? { sheet: 'album', shotBack: false } : s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
     openInbox: () => set({ sheet: 'inbox' }),
+    openShot: (d, fromAlbum = false) => set({ sheet: 'shot', shotDate: d, shotBack: fromAlbum, selected: null, rangeEnd: null }),
+    openAlbum: () => set({ sheet: 'album', shotDate: null }),
+    openReport: (m) => set({ sheet: 'report', reportMonth: m }),
+    // my photo for a date: replace keeps one row per person per day; the old file is removed after the new one is saved
+    saveShot: (d, file, text) => {
+      const t = text.trim().slice(0, 20);
+      const mine = get().shots.find((x) => x.date === d && x.authorId === get().meId);
+      if (DEMO) {
+        const url = file ? URL.createObjectURL(file) : mine?.url ?? null;
+        if (!url) return Promise.resolve(false);
+        const row: DayShot = { id: mine?.id ?? demoId(), date: d, authorId: get().meId, path: 'demo', text: t, url, at: new Date().toISOString() };
+        set({ shots: [row, ...get().shots.filter((x) => x.id !== row.id)] });
+        return Promise.resolve(true);
+      }
+      return act(async () => {
+        let path = mine?.path;
+        if (file) {
+          const blob = await shrinkTo(file, 1600, 0.85);
+          path = `${get().coupleId}/${d}/${get().meId}-${Date.now()}.jpg`;
+          ok(await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg' }));
+        }
+        if (!path) throw new Error('no_photo');
+        if (mine) ok(await sb.from('day_shots').update({ path, text: t }).eq('id', mine.id));
+        else ok(await sb.from('day_shots').insert({ couple_id: get().coupleId, date: d, author_id: get().meId, path, text: t }));
+        if (mine && file && mine.path !== path) await sb.storage.from('shots').remove([mine.path]);
+      }, loadShots);
+    },
+    deleteShot: (id) => {
+      const x = get().shots.find((s_) => s_.id === id);
+      if (DEMO || !x) { set({ shots: get().shots.filter((s_) => s_.id !== id) }); return Promise.resolve(true); }
+      return act(async () => {
+        ok(await sb.from('day_shots').delete().eq('id', id));
+        await sb.storage.from('shots').remove([x.path]);
+      }, loadShots);
+    },
     refresh: async () => { if (!DEMO) await loadAll().catch(() => get().showToast('새로 불러오지 못했어요')); },
     // each notification keeps its red dot until it is opened
     openInboxItem: (n) => {
@@ -242,9 +297,11 @@ export const useStore = create<State & Actions>((set, get) => {
     },
     openLink: (url) => {
       const q = new URLSearchParams(url.split('?')[1] ?? '');
-      const d = q.get('date'), m = q.get('month');
+      const d = q.get('date'), m = q.get('month'), sh = q.get('shot'), rp = q.get('report');
       set({ sheet: null });
-      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) get().openDay(d);
+      if (sh && /^\d{4}-\d{2}-\d{2}$/.test(sh)) get().openShot(sh);
+      else if (rp && /^\d{4}-\d{2}$/.test(rp)) get().openReport(rp);
+      else if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) get().openDay(d);
       else if (m && /^\d{4}-\d{2}$/.test(m)) { get().setMonth(m); if (q.has('wish')) setTimeout(() => document.getElementById('wishlist')?.scrollIntoView({ behavior: 'smooth' }), 50); }
     },
     showToast: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 2800); },
@@ -390,6 +447,16 @@ export const useStore = create<State & Actions>((set, get) => {
     },
   };
 });
+
+/** Resize so the long side is at most `max` px and re-encode as JPEG. */
+async function shrinkTo(f: Blob, max: number, q: number): Promise<Blob> {
+  const img = await createImageBitmap(f, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+  const s = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('image'))), 'image/jpeg', q));
+}
 
 /** Resize to at most 512px and re-encode as JPEG before upload. */
 async function shrink(f: File): Promise<Blob> {

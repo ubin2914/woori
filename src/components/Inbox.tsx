@@ -1,4 +1,4 @@
-import { CalendarHeart, ChevronLeft, Mail, MessageCircle } from 'lucide-react';
+import { Camera, CalendarHeart, ChartColumn, ChevronLeft, Mail, MessageCircle } from 'lucide-react';
 import { useStore } from '../data/store';
 import { addDays, todaySeoul } from '../lib/date';
 import type { InboxItem } from '../data/types';
@@ -22,7 +22,7 @@ const ago = (iso: string) => {
   if (m < 60 * 24) return `${Math.floor(m / 60)}시간 전`;
   return seoulDay(iso).time;
 };
-const icon = (n: InboxItem) => n.kind === 'anniversary_on' ? <CalendarHeart /> : n.title.includes('한마디') ? <MessageCircle /> : <Mail />;
+const icon = (n: InboxItem) => n.kind === 'anniversary_on' ? <CalendarHeart /> : n.url.includes('shot=') ? <Camera /> : n.url.includes('report=') ? <ChartColumn /> : n.title.includes('한마디') ? <MessageCircle /> : <Mail />;
 
 /** Full-screen notification list: cards grouped by day, newest first; a red dot until each one is opened. */
 export function Inbox() {

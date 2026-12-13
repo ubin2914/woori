@@ -18,3 +18,4 @@ export interface NotifPrefs { all: boolean; date: boolean; shared: boolean; wish
 
 export interface DateWord { id: string; ref: string; date: string; authorId: string; text: string; at: string }
 export interface InboxItem { id: string; kind: string; title: string; body: string; url: string; at: string; readAt: string | null }
+export interface DayShot { id: string; date: string; authorId: string; path: string; text: string; url: string | null; at: string }

@@ -29,15 +29,15 @@ export function Hero() {
   const ann = anniversariesBetween(inp, today, today).filter((a) => !(a.kind === 'start' && a.date === start));
   const dateToday = useStore((s) => s.requests.some((r) => r.status === 'confirmed' && r.date === today));
   const EMO: Record<string, string> = { hundred: '🎉', year: '🎉', birthday: '🎂', start: '💕' };
-  const parts_ = [
-    ...ann.slice(0, 1).map((a) => `오늘은 ${a.name} ${DAY_EMOJI[a.key] ?? EMO[a.kind] ?? ''}`.trim()),
-    ...(dateToday ? [ann.length ? '데이트가 있어요' : '오늘 데이트가 있어요'] : []),
-  ];
+  // today's anniversary: our own sticker icon, and the name in the icon's colour
+  const a0 = ann[0];
+  const annEl = a0 ? (() => { const ic = annivIcon(a0), col = annivColor(a0); return <span style={col ? { color: col } : undefined}>오늘은 {a0.name}{ic ? <img className="hero-ico" src={ic} alt="" aria-hidden="true" width={18} height={18} /> : ` ${DAY_EMOJI[a0.key] ?? EMO[a0.kind] ?? ''}`}</span>; })() : null;
+  const parts_ = dateToday ? [ann.length ? '데이트가 있어요' : '오늘 데이트가 있어요'] : [];
   return (
     <section className="hero" aria-label="함께한 날">
       <p className="hero-k">우리가 함께한 날</p>
       <h1 className="hero-n">{n > 0 ? `D+${n.toLocaleString()}` : dday(today, start)}</h1>
-      <p className="hero-s">{parts_.length ? <>{parts_.join(' · ')}{dateToday && <svg className="hero-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.9 13.6a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5Z" /></svg>}</> : '\u00a0'}</p>
+      <p className="hero-s">{annEl || parts_.length ? <>{annEl}{annEl && parts_.length ? ' · ' : ''}{parts_.join(' · ')}{dateToday && <svg className="hero-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.9 13.6a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5Z" /></svg>}</> : '\u00a0'}</p>
       
     </section>
   );

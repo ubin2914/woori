@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../data/store';
+import { addMonths, todaySeoul, ymOf } from '../lib/date';
 import { GENERAL_DAYS, isShown } from '../lib/anniversaries';
 import { annivColor, annivIcon } from '../lib/annivIcons';
 import { enablePush, pushState, type PushState } from '../lib/push';
@@ -87,6 +88,11 @@ export function Settings() {
 
         <h2 className="grp">기념일</h2>
         <Nav label="자동 기념일 표시" value="선택하기" onClick={() => setPop('anniv')} />
+
+        <h2 className="grp">우리 기록</h2>
+        <Nav label="앨범" value="" onClick={s.openAlbum} />
+        <Line />
+        <Nav label="월간 리포트" value="" onClick={() => { const t = todaySeoul(); const p = addMonths(ymOf(t), -1); s.openReport(p < ymOf(s.couple.startedOn) ? ymOf(t) : p); }} />
 
         <h2 className="grp">알림</h2>
         <PushRow meId={me.id} />

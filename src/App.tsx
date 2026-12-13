@@ -7,6 +7,9 @@ import { DaySheet } from './components/DaySheet';
 import { EventEditor } from './components/EventEditor';
 import { Settings } from './components/Settings';
 import { Inbox } from './components/Inbox';
+import { ShotSheet } from './components/Shot';
+import { Album, AlbumHome } from './components/Album';
+import { Report } from './components/Report';
 import { PullRefresh } from './components/PullRefresh';
 import { WishFab } from './components/WishFab';
 import { LogoMotion } from './components/LogoMotion';
@@ -36,10 +39,10 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'ready') return;
     const q = new URLSearchParams(location.search);
-    const d = q.get('date'), m = q.get('month');
-    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) useStore.getState().openDay(d);
-    else if (m && /^\d{4}-\d{2}$/.test(m)) { useStore.getState().setMonth(m); if (q.has('wish')) setTimeout(() => document.getElementById('wishlist')?.scrollIntoView(), 50); }
-    if (d || m) history.replaceState(null, '', location.pathname);
+    if (['date', 'month', 'shot', 'report'].some((k) => q.has(k))) {
+      useStore.getState().openLink(location.search);
+      history.replaceState(null, '', location.pathname);
+    }
   }, [phase]);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -63,6 +66,7 @@ export default function App() {
       </div>
       <div className="pg pg2">
         <NextDate />
+        <AlbumHome />
         <Wishlist />
         <Upcoming />
       </div>
@@ -70,6 +74,9 @@ export default function App() {
       {sheet === 'event' && <EventEditor />}
       {sheet === 'settings' && <Settings />}
       {sheet === 'inbox' && <Inbox />}
+      {sheet === 'album' && <Album />}
+      {sheet === 'report' && <Report />}
+      {sheet === 'shot' && <ShotSheet key={useStore.getState().shotDate ?? ''} />}
       <WishFab />
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>

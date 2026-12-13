@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { annivColor } from '../lib/annivIcons';
 import { haptic, hapticTrigger } from '../lib/haptics';
 import { createPortal } from 'react-dom';
-import { Ban, CalendarPlus, Check, Heart, Lock, MessageCircle, Pencil, Send, Trash2, X } from 'lucide-react';
+import { Ban, CalendarPlus, Camera, Check, Heart, Lock, MessageCircle, Pencil, Send, Trash2, X } from 'lucide-react';
 import { memberById, useStore, visibleEvents } from '../data/store';
 import type { DateRequest } from '../data/types';
 import { anniversariesBetween } from '../lib/anniversaries';
@@ -78,6 +78,11 @@ export function DaySheet() {
         <button className={`card3 ${req?.status === 'confirmed' || past ? 'date-card' : `me-${me.color}`}${req ? ' on' : ''}`} onClick={() => setPop('date')}>{req?.status === 'confirmed' ? (record?.titleBy && record.titleBy !== me.id ? <MessageCircle /> : <Pencil />) : <Heart />}{req?.status === 'confirmed' ? (record?.titleBy && record.titleBy !== me.id ? '한마디 남기기' : '데이트 수정') : past ? '데이트 기록' : req?.status === 'pending' && req.requesterId === me.id ? '데이트 취소' : '데이트 요청'}</button>
         <button ref={hapticTrigger} className={`card3 off${myOff ? ' on' : ''}`} onClick={offNow}><Ban />{myOff ? '못 만나 해제' : '이날은 못 만나'}</button>
       </div>
+
+      {record && !(d > today) && (() => {
+        const n = s.shots.filter((x) => x.date === d).length;
+        return <button className="shot-row" onClick={() => s.openShot(d)}><Camera /><span>오늘의 한장</span><span className="muted small">{n >= 2 ? '완성' : n === 1 ? (s.shots.some((x) => x.date === d && x.authorId === me.id) ? `${pName} 기다리는 중` : `${josa(pName, '이', '가')} 보냈어요`) : '아직 없어요'}</span></button>;
+      })()}
 
       <h4 className="day-h">일정</h4>
       {info.events.length === 0 && !record?.memo && !words.length ? <p className="muted small" style={{ margin: '4px 2px 0' }}>이날 일정이 없어요</p> : (
