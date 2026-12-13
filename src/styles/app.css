@@ -924,3 +924,8 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .memo-t { display: block; padding: 14px 18px 16px; }
 .memo-t b { display: block; font-size: 18px; font-weight: 800; color: #2B2E35; letter-spacing: -.02em; }
 .memo-t span { display: block; font-size: 12px; color: var(--text2); margin-top: 3px; }
+/* smaller: photo on the left, line on the right */
+.memo-card { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 18px; }
+.memo-card img { width: 84px; height: 84px; aspect-ratio: auto; border-radius: 12px; flex: none; }
+.memo-t { padding: 0 6px 0 0; min-width: 0; }
+.memo-t b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
