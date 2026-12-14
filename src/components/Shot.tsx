@@ -78,7 +78,7 @@ export function ShotSheet() {
         <h1>{m}월 {day}일</h1>
         <span className="inbox-h-sp" />
       </header>
-      <div className="page-b">
+      <div className={`page-b${ok && rec && (mine || theirs) && !edit && !file ? ' sd-fix' : ''}`}>
         <p className="muted small sd-sub">{[title, mine && theirs ? '완성' : '우리의 한장'].filter(Boolean).join(' · ')}</p>
         {!ok ? <p className="muted small" style={{ textAlign: 'center', marginTop: 20 }}>확정된 데이트 날, 그날부터 올릴 수 있어요.</p> : <>
           <div className="sd-pair">

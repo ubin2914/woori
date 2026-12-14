@@ -317,13 +317,15 @@ export function Words({ req, hint = '한마디', kind = 'date' }: { req: DateReq
   const [t, setT] = useState('');
   const [ask, setAsk] = useState<string | null>(null); // 한마디 waiting for a delete confirmation
   const list = s.words.filter((w) => (w.kind ?? 'date') === kind && w.ref === (kind === 'shot' ? req.id : req.batch ?? req.id));
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [list.length]);
+  const box = useRef<HTMLDivElement>(null);
+  // newest at the bottom, right above the field: keep the list scrolled to its end
+  const toEnd = () => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; };
+  useEffect(toEnd, [list.length]);
   const send = async () => { const v = t; if (!v.trim()) return; setT(''); if (!(await s.addWord(req.id, v, kind))) setT(v); };
   // chat style: mine on the right, theirs on the left; only the colour says who wrote it
   return (
     <div className="words">
-      {list.length > 0 && <div className="chat">
+      {list.length > 0 && <div className="chat" ref={box}>
         {list.map((w) => { const mine = w.authorId === s.meId; return (
           <div key={w.id} className={`bub-row${mine ? ' mine' : ''}`}>
             <span className={`bub ${memberById(s, w.authorId).color}`}>{w.text}</span>
@@ -334,10 +336,9 @@ export function Words({ req, hint = '한마디', kind = 'date' }: { req: DateReq
             </span>}
           </div>
         ); })}
-        <div ref={end} />
       </div>}
       <div className="chat-in">
-        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder={hint} maxLength={200} enterKeyHint="send" aria-label={hint} />
+        <input className="input" value={t} onChange={(e) => setT(e.target.value.slice(0, 200))} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} placeholder={hint} maxLength={200} enterKeyHint="send" aria-label={hint} onFocus={() => { setTimeout(toEnd, 300); setTimeout(toEnd, 600); }} />
         {t.trim() && <button type="button" className="chat-send" onClick={send} aria-label="보내기"><Send /></button>}
       </div>
     </div>
