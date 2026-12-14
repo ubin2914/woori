@@ -16,7 +16,7 @@ import { LogoMotion } from './components/LogoMotion';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
-// the loading heart always finishes a whole close-and-open (1.4 s each) before home appears
+// the loading heart plays one close-and-open (1.4 s) only; home appears after it (or as soon as data is ready after that)
 const SPLASH_T0 = Date.now(), CYCLE = 1400;
 
 export default function App() {
@@ -27,7 +27,7 @@ export default function App() {
   useEffect(() => {
     if (phase === 'loading' && storePhase !== 'loading') {
       const el = Date.now() - SPLASH_T0;
-      const t = setTimeout(() => setPhase(storePhase), Math.max(1, Math.ceil(el / CYCLE)) * CYCLE - el);
+      const t = setTimeout(() => setPhase(storePhase), Math.max(1, CYCLE - el));
       return () => clearTimeout(t);
     }
     setPhase(storePhase);
@@ -49,7 +49,7 @@ export default function App() {
     addEventListener('online', on); addEventListener('offline', off);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); };
   }, []);
-  if (phase === 'loading') return <main className="app login" aria-label="불러오는 중"><div className="login-logo splash"><LogoMotion size={120} /></div></main>;
+  if (phase === 'loading') return <main className="app login" aria-label="불러오는 중"><div className="login-logo splash"><LogoMotion size={120} once /></div></main>;
   if (phase === 'signedOut') return <Login />;
   if (phase === 'setPassword') return <SetPassword />;
   if (phase === 'noCouple') return <NoCouple />;

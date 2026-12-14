@@ -5,12 +5,12 @@ import { useId } from 'react';
  * While `play` is on, the tops close into one upright pill and open back into the heart, over and over.
  * SMIL animation is used so the clip (the white overlap) moves together with the pills on iPhone too.
  */
-export function LogoMotion({ size = 64, play = true }: { size?: number; play?: boolean }) {
+export function LogoMotion({ size = 64, play = true, once = false }: { size?: number; play?: boolean; once?: boolean }) {
   const id = useId().replace(/:/g, '');
   if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) play = false;
   // bottom tip stays put; the two open tops swing in until the pills stand as one upright pill, then open back
   const anim = (deg: number) => play ? (
-    <animateTransform attributeName="transform" type="rotate" values={`0 80 110;${deg} 80 110;${deg} 80 110;0 80 110`} keyTimes="0;.42;.58;1" dur="1.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1" />
+    <animateTransform attributeName="transform" type="rotate" values={`0 80 110;${deg} 80 110;${deg} 80 110;0 80 110`} keyTimes="0;.42;.58;1" dur="1.4s" repeatCount={once ? 1 : 'indefinite'} fill="freeze" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1" />
   ) : null;
   return (
     <svg className="logo-motion" viewBox="2 16 156 132" width={size} height={size * 132 / 156} aria-hidden="true">
