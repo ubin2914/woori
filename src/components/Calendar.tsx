@@ -71,6 +71,7 @@ export function Calendar() {
       }}>
       <div className="cal-h">
         <h2>{y}. {m}</h2>
+        {pickCount > 1 && <span className="pick-count" aria-live="polite">{pickCount}일 선택</span>}
         <div className="cal-nav">
           {month !== ymOf(today) && <button className="btn ghost" onClick={goToday}>오늘</button>}
           <button className="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label="이전 달"><ChevronLeft /></button>
@@ -80,7 +81,6 @@ export function Calendar() {
       <div className="cal-board">
       <div className="cal-wd">{WD.map((w, i) => <span key={w} className={i === 0 ? 'sun' : ''}>{w}</span>)}</div>
       <div className="cal-grid" ref={gridRef}>
-        {pickCount > 1 && <span className="pick-count" aria-live="polite">{pickCount}일 선택</span>}
         {grid.map((d, i) => {
           const info = dayInfo(d, events, s.requests, s.unavailable, annivs, s.members);
           const out = ymOf(d) !== month;
