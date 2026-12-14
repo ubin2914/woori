@@ -956,3 +956,19 @@ html.ptr-on { scroll-snap-type: none !important; overflow: hidden; }
 .ca-view-mid img { max-width: 100%; max-height: 100%; min-height: 0; width: auto; height: auto; }
 
 .cal-h { position: relative; }
+
+/* first-run feature tips */
+.help-btn { display: grid; place-items: center; width: 28px; height: 28px; margin-left: -2px; padding: 0; border: 0; background: none; color: var(--text2); border-radius: 50%; }
+.help-btn svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.help-btn:active { box-shadow: var(--pressed); }
+.tour { position: fixed; inset: 0; z-index: 60; }
+.tour-block { position: absolute; inset: 0; }
+.tour-spot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(44,46,54,.46); transition: left .2s, top .2s, width .2s, height .2s; animation: fade 200ms ease-out; }
+.tour-spot.round { border-radius: 50%; }
+.tour-tip { position: fixed; width: min(260px, calc(100vw - 32px)); padding: 14px 16px 12px; border-radius: 14px; background: #F8F9FA; box-shadow: var(--popup, 0 6px 20px rgba(60,63,72,.08)); color: var(--text); animation: fade 200ms ease-out; }
+.tour-tip b { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 700; color: var(--strong); }
+.tour-tip p { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-line; word-break: keep-all; }
+.tour-ar { position: absolute; width: 12px; height: 12px; background: #F8F9FA; transform: rotate(45deg); }
+.tour-f { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 12px; }
+.tour-end { border: 0; background: none; padding: 7px 8px; font: inherit; font-size: 12px; color: var(--text2); }
+.tour-next { border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; background: #FDD5E8; color: #7A3D57; }

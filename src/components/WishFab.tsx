@@ -46,7 +46,7 @@ export function WishFab() {
       {!hidden && (
         <div className={`fab-wrap${empty ? ' float' : ''}`}>
           {empty && <span className={`fab-bubble${bubble ? '' : ' gone'}`} aria-hidden={!bubble}>우리 뭐 할까?</span>}
-          <button className={`fab ink-${me.color}`} onClick={() => setOpen(true)} aria-label={`${MONTH_EN[m - 1]} 위시리스트 열기`}><WishNoteIcon /></button>
+          <button data-tour="wish" className={`fab ink-${me.color}`} onClick={() => setOpen(true)} aria-label={`${MONTH_EN[m - 1]} 위시리스트 열기`}><WishNoteIcon /></button>
         </div>
       )}
       {open && (

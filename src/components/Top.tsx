@@ -1,4 +1,5 @@
-import { Bell, ChevronRight, Settings } from 'lucide-react';
+import { Bell, ChevronRight, CircleHelp, Settings } from 'lucide-react';
+import { startTour } from './Tour';
 import { annivColor, annivIcon } from '../lib/annivIcons';
 import { live, useStore } from '../data/store';
 import { DAY_EMOJI, anniversariesBetween, dayCount, nextAnniversary } from '../lib/anniversaries';
@@ -11,10 +12,10 @@ export function Header() {
   const unread = useStore((s) => s.inbox.filter((n) => !n.readAt).length);
   return (
     <header className="top">
-      <div className="brand"><img src={`${import.meta.env.BASE_URL}logo.webp`} alt="" width="40" height="34" /><span>우리</span></div>
+      <div className="brand"><img src={`${import.meta.env.BASE_URL}logo.webp`} alt="" width="40" height="34" /><span>우리</span><button className="help-btn" onClick={startTour} aria-label="사용법 다시 보기"><CircleHelp /></button></div>
       <div className="top-acts">
         <button className="icon-btn bell" onClick={openInbox} aria-label={unread ? `알림 ${unread}개 안 읽음` : '알림'}><Bell />{unread > 0 && <i className="bell-dot" />}</button>
-        <button className="icon-btn" onClick={open} aria-label="설정"><Settings /></button>
+        <button className="icon-btn" data-tour="settings" onClick={open} aria-label="설정"><Settings /></button>
       </div>
     </header>
   );

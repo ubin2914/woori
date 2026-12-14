@@ -262,7 +262,7 @@ export function AlbumHome() {
       {(days.length > 0 || s.albums.length > 0) && (() => {
         const pick = memory;
         return (
-          <section className="sec">
+          <section className="sec" data-tour="album">
             <div className="sec-h"><h2>우리의 앨범</h2><button className="link-btn" onClick={s.openAlbum}>전체 보기 ›</button></div>
             {pick ? (
               <button type="button" className="memo-card" onClick={() => (pick.date ? s.openShot(pick.date) : s.openAlbum())} aria-label={`${pick.line} 사진 보기`}>

@@ -13,6 +13,7 @@ import { Report } from './components/Report';
 import { PullRefresh } from './components/PullRefresh';
 import { WishFab } from './components/WishFab';
 import { LogoMotion } from './components/LogoMotion';
+import { Tour } from './components/Tour';
 import { LoadError, Login, NoCouple } from './components/Login';
 import { SetPassword } from './components/SetPassword';
 
@@ -77,6 +78,7 @@ export default function App() {
       {sheet === 'report' && <Report />}
       {sheet === 'shot' && <ShotSheet key={useStore.getState().shotDate ?? ''} />}
       <WishFab />
+      <Tour />
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
     </>
