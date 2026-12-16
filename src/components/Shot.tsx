@@ -62,10 +62,10 @@ export function ShotSheet() {
     <figure className="sd-f">
       {isMine ? (
         <button type="button" className="sd-ph" onClick={() => pick.current?.click()} aria-label={mine || preview ? '내 사진 바꾸기' : '내 사진 추가'}>
-          {preview || x?.url ? <img src={preview ?? x!.url!} alt="내 사진" /> : <span className="sd-plus"><Plus /></span>}
+          {preview || x?.url ? <img src={preview ?? x!.url!} alt="내 사진" style={!preview && x?.thumb ? { background: `center / cover no-repeat url("${x.thumb}")` } : undefined} /> : <span className="sd-plus"><Plus /></span>}
         </button>
       ) : (
-        <div className="sd-ph">{x?.url ? <img src={x.url} alt={`${pName} 사진`} /> : <span className="sd-wait">아직 안 올렸어요</span>}</div>
+        <div className="sd-ph">{x?.url ? <img src={x.url} alt={`${pName} 사진`} style={x.thumb ? { background: `center / cover no-repeat url("${x.thumb}")` } : undefined} /> : <span className="sd-wait">아직 안 올렸어요</span>}</div>
       )}
       <figcaption className={`cap4 sd-cap${(isMine ? mine?.text : x?.text) ? '' : ' empty'}`}><i className={`bg-${color}`} />{isMine ? (writing ? text.trim() || '나' : mine?.text || '나') : (x?.text || pName)}</figcaption>
     </figure>

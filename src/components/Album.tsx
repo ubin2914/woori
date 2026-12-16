@@ -23,7 +23,7 @@ export function useShotDays() {
 }
 export type ShotDay = ReturnType<typeof useShotDays>[number];
 
-const Half = ({ x }: { x?: DayShot }) => (x?.url ? <div><img src={x.url} alt="" loading="lazy" /></div> : <div className="none">＋</div>);
+const Half = ({ x }: { x?: DayShot }) => (x?.url ? <div><img src={x.thumb ?? x.url} alt="" loading="lazy" decoding="async" /></div> : <div className="none">＋</div>);
 export const Tile = ({ day }: { day: ShotDay }) => <div className="tile"><Half x={day.mine} /><Half x={day.theirs} /></div>;
 const md = (d: string) => { const [, m, x] = parts(d); return `${m}월 ${x}일`; };
 
@@ -85,7 +85,7 @@ export function Album() {
   for (const x of fill) { const l = label(x.date); const g = fillGroups[fillGroups.length - 1]; if (g && g.label === l) g.list.push(x); else fillGroups.push({ label: l, list: [x] }); }
   // an album moves up when it is made or gets a new photo
   const lastAt = (id: string, at: string) => s.albumPhotos.reduce((m, p) => (p.albumId === id && p.at > m ? p.at : m), at);
-  const picsOf = (list: ShotDay[]) => list.flatMap((x) => [x.mine?.url, x.theirs?.url]).filter(Boolean).slice(0, 3) as string[];
+  const picsOf = (list: ShotDay[]) => list.flatMap((x) => [x.mine && (x.mine.thumb ?? x.mine.url), x.theirs && (x.theirs.thumb ?? x.theirs.url)]).filter(Boolean).slice(0, 3) as string[];
 
   return (
     <div className="page album-page" role="dialog" aria-modal="true" aria-label="우리의 앨범">
@@ -106,7 +106,7 @@ export function Album() {
           <h4 className="al-m" style={{ marginTop: 22 }}>우리가 만든 앨범</h4>
           <div className="mf-grid">
             {[...s.albums].sort((x, y) => (lastAt(x.id, x.at) < lastAt(y.id, y.at) ? 1 : -1)).map((a) => { const ps = s.albumPhotos.filter((p) => p.albumId === a.id).sort((x, y) => (x.at < y.at ? 1 : -1)); return (
-              <Folder key={a.id} pics={ps.slice(0, 3).map((p) => p.url)} title={a.name} sub={`${ps.length}장`} onClick={() => setView({ k: 'custom', id: a.id })} />
+              <Folder key={a.id} pics={ps.slice(0, 3).map((p) => p.thumb ?? p.url)} title={a.name} sub={`${ps.length}장`} onClick={() => setView({ k: 'custom', id: a.id })} />
             ); })}
             <Folder add pics={[]} title="앨범 만들기" sub="인생네컷 등" onClick={() => setMaking(true)} />
           </div>
@@ -199,7 +199,7 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
         <div className="ca-cols">
           {cols.map((c, k) => <div key={k} className="ca-col">{c.map((p) => (
             <button key={p.id} type="button" className="ca-ph" onClick={() => { setOpen(p.id); setAskPhoto(false); }} style={{ aspectRatio: `${p.w} / ${p.h}` }}>
-              {p.url && <img src={p.url} alt="" loading="lazy" />}
+              {p.url && <img src={p.thumb ?? p.url} alt="" loading="lazy" decoding="async" />}
               {(() => { const n = s.albumComments.filter((c) => c.photoId === p.id).length; return n ? <span className="ca-badge"><MessageCircle />{n}</span> : null; })()}
             </button>
           ))}</div>)}
@@ -221,7 +221,7 @@ function CustomAlbum({ id, back }: { id: string; back(): void }) {
             onTouchStart={(e) => { swipe.current = e.touches[0].clientX; }}
             onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - (swipe.current ?? 0); swipe.current = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); }}>
             {idx > 0 && <button className="ca-nav l" onClick={() => step(-1)} aria-label="이전 사진"><ChevronLeft /></button>}
-            {one.url && <img key={one.id} src={one.url} alt="" />}
+            {one.url && <img key={one.id} src={one.url} alt="" style={one.thumb ? { background: `center / cover no-repeat url("${one.thumb}")` } : undefined} />}
             {idx < photos.length - 1 && <button className="ca-nav r" onClick={() => step(1)} aria-label="다음 사진"><ChevronRight /></button>}
           </div>
           <p className="ca-count">{idx + 1} / {photos.length}</p>
@@ -243,8 +243,8 @@ export function AlbumHome() {
   const seed = useMemo(() => Math.random(), []);
   const memory = useMemo(() => {
     const pool = [
-      ...s.shots.filter((x) => x.url).map((x) => ({ url: x.url!, date: x.date as string | null, album: '' })),
-      ...s.albumPhotos.filter((x) => x.url).map((x) => ({ url: x.url!, date: null as string | null, album: s.albums.find((a) => a.id === x.albumId)?.name ?? '' })),
+      ...s.shots.filter((x) => x.url).map((x) => ({ url: x.thumb ?? x.url!, date: x.date as string | null, album: '' })),
+      ...s.albumPhotos.filter((x) => x.url).map((x) => ({ url: x.thumb ?? x.url!, date: null as string | null, album: s.albums.find((a) => a.id === x.albumId)?.name ?? '' })),
     ];
     if (!pool.length) return null;
     const p = pool[Math.floor(seed * pool.length)];

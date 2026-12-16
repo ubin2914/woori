@@ -129,36 +129,51 @@ export const useStore = create<State & Actions>((set, get) => {
     const r = await sb.from('date_words').select('*').order('created_at');
     if (!r.error) set({ words: (r.data ?? []).map(mWord) });
   }
-  // 우리의 한장: rows plus short-lived signed links to the private photos
+  // 우리의 한장: rows plus signed links to the private photos (full size + small thumbnail)
   async function loadShots() {
     const r = await sb.from('day_shots').select('*').order('date', { ascending: false });
     if (r.error) return;
     const rows = (r.data ?? []).map(mShot);
-    const old = new Map(get().shots.map((x) => [x.path, x.url]));
-    const need = rows.filter((x) => !old.get(x.path)).map((x) => x.path);
-    if (need.length) {
-      const u = await sb.storage.from('shots').createSignedUrls(need, 60 * 60 * 12);
-      for (const x of u.data ?? []) if (x.path && x.signedUrl) old.set(x.path, x.signedUrl);
-    }
-    set({ shots: rows.map((x) => ({ ...x, url: old.get(x.path) ?? null })) });
+    const m = await signAll(rows.flatMap((x) => [x.path, thumbOf(x.path)]));
+    set({ shots: rows.map((x) => ({ ...x, url: m.get(x.path) ?? null, thumb: m.get(thumbOf(x.path)) ?? null })) });
+    backfillThumbs();
   }
   // albums we make ourselves (인생네컷 etc.): photos keep their own shape, no notifications
   async function loadAlbums() {
-    const a = await sb.from('albums').select('*').order('created_at', { ascending: false });
-    const p = await sb.from('album_photos').select('*').order('created_at');
-    const cm = await sb.from('album_comments').select('*').order('created_at');
+    const [a, p, cm] = await Promise.all([
+      sb.from('albums').select('*').order('created_at', { ascending: false }),
+      sb.from('album_photos').select('*').order('created_at'),
+      sb.from('album_comments').select('*').order('created_at'),
+    ]);
     if (a.error || p.error) return;
-    const old = new Map(get().albumPhotos.map((x) => [x.path, x.url]));
-    const need = (p.data ?? []).map((r: any) => r.path as string).filter((x) => !old.get(x));
-    if (need.length) {
-      const u = await sb.storage.from('shots').createSignedUrls(need, 60 * 60 * 12);
-      for (const x of u.data ?? []) if (x.path && x.signedUrl) old.set(x.path, x.signedUrl);
-    }
+    const paths = (p.data ?? []).map((r: any) => r.path as string);
+    const m = await signAll(paths.flatMap((x) => [x, thumbOf(x)]));
     set({
       albums: (a.data ?? []).map((r: any) => ({ id: r.id, name: r.name, createdBy: r.created_by, at: r.created_at })),
       albumComments: (cm.data ?? []).map((r: any) => ({ id: r.id, photoId: r.photo_id, authorId: r.author_id, text: r.text, at: r.created_at })),
-      albumPhotos: (p.data ?? []).map((r: any) => ({ id: r.id, albumId: r.album_id, authorId: r.author_id, path: r.path, w: r.w, h: r.h, url: old.get(r.path) ?? null, at: r.created_at })),
+      albumPhotos: (p.data ?? []).map((r: any) => ({ id: r.id, albumId: r.album_id, authorId: r.author_id, path: r.path, w: r.w, h: r.h, url: m.get(r.path) ?? null, thumb: m.get(thumbOf(r.path)) ?? null, at: r.created_at })),
     });
+    backfillThumbs();
+  }
+  // photos saved before thumbnails existed: make a small copy of my own ones, one at a time, in the background
+  let filling = false;
+  async function backfillThumbs() {
+    if (filling || DEMO) return; filling = true;
+    try {
+      await new Promise((r) => setTimeout(r, 1500));
+      const me = get().meId;
+      const todo = [...get().shots, ...get().albumPhotos].filter((x) => x.authorId === me && x.url && !x.thumb && x.path !== 'demo');
+      let made = 0;
+      for (const x of todo) {
+        try {
+          const b = await (await fetch(x.url!)).blob();
+          const t = await shrinkTo(b, THUMB, 0.78);
+          const up = await sb.storage.from('shots').upload(thumbOf(x.path), t, { contentType: 'image/jpeg', cacheControl: '31536000' });
+          if (!up.error || /exist|duplicate/i.test(up.error.message)) { forgetUrl(thumbOf(x.path)); made++; }
+        } catch { /* try again next time */ }
+      }
+      if (made) { filling = false; await Promise.all([loadShots(), loadAlbums()]); }
+    } finally { filling = false; }
   }
   async function loadMonth() { await Promise.all([loadEvents(), loadWishes()]); }
   async function loadAll() { await Promise.all([loadInbox(), loadWords(), loadShots(), loadAlbums(), loadPeople(), loadRequests(), loadUnavailable(), loadMonth()]); }
@@ -291,12 +306,13 @@ export const useStore = create<State & Actions>((set, get) => {
         if (file) {
           const blob = await shrinkTo(file, 1600, 0.85);
           path = `${get().coupleId}/${d}/${get().meId}-${Date.now()}.jpg`;
-          ok(await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg' }));
+          ok(await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+          await sb.storage.from('shots').upload(thumbOf(path), await shrinkTo(blob, THUMB, 0.78), { contentType: 'image/jpeg', cacheControl: '31536000' });
         }
         if (!path) throw new Error('no_photo');
         if (mine) ok(await sb.from('day_shots').update({ path, text: t }).eq('id', mine.id));
         else ok(await sb.from('day_shots').insert({ couple_id: get().coupleId, date: d, author_id: get().meId, path, text: t }));
-        if (mine && file && mine.path !== path) await sb.storage.from('shots').remove([mine.path]);
+        if (mine && file && mine.path !== path) await sb.storage.from('shots').remove([mine.path, thumbOf(mine.path)]);
       }, loadShots);
     },
     async createAlbum(name) {
@@ -315,7 +331,7 @@ export const useStore = create<State & Actions>((set, get) => {
     deleteAlbum: (id) => {
       if (DEMO) { set({ albums: get().albums.filter((a) => a.id !== id), albumPhotos: get().albumPhotos.filter((p) => p.albumId !== id) }); return Promise.resolve(true); }
       return act(async () => {
-        const mine = get().albumPhotos.filter((p) => p.albumId === id && p.authorId === get().meId).map((p) => p.path);
+        const mine = get().albumPhotos.filter((p) => p.albumId === id && p.authorId === get().meId).flatMap((p) => [p.path, thumbOf(p.path)]);
         ok(await sb.from('albums').delete().eq('id', id));
         if (mine.length) await sb.storage.from('shots').remove(mine);
       }, loadAlbums);
@@ -328,10 +344,11 @@ export const useStore = create<State & Actions>((set, get) => {
           const { blob, w, h } = await shrinkKeep(f, 2000);
           if (DEMO) { set({ albumPhotos: [...get().albumPhotos, { id: demoId(), albumId, authorId: get().meId, path: 'demo', w, h, url: URL.createObjectURL(blob), at: new Date().toISOString() }] }); n++; continue; }
           const path = `${get().coupleId}/albums/${albumId}/${get().meId}-${Date.now()}${n}.jpg`;
-          const up = await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg' });
+          const up = await sb.storage.from('shots').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
           if (up.error) { get().showToast(errText(up.error)); continue; }
+          await sb.storage.from('shots').upload(thumbOf(path), await shrinkTo(blob, THUMB, 0.78), { contentType: 'image/jpeg', cacheControl: '31536000' });
           const r = await sb.from('album_photos').insert({ album_id: albumId, couple_id: get().coupleId, author_id: get().meId, path, w, h });
-          if (r.error) { await sb.storage.from('shots').remove([path]); get().showToast(errText(r.error)); continue; }
+          if (r.error) { await sb.storage.from('shots').remove([path, thumbOf(path)]); get().showToast(errText(r.error)); continue; }
           n++;
         }
       } catch (e) { get().showToast(errText(e)); }
@@ -342,7 +359,7 @@ export const useStore = create<State & Actions>((set, get) => {
     deleteAlbumPhoto: (id) => {
       const x = get().albumPhotos.find((p) => p.id === id);
       if (DEMO || !x) { set({ albumPhotos: get().albumPhotos.filter((p) => p.id !== id) }); return Promise.resolve(true); }
-      return act(async () => { ok(await sb.from('album_photos').delete().eq('id', id)); await sb.storage.from('shots').remove([x.path]); }, loadAlbums);
+      return act(async () => { ok(await sb.from('album_photos').delete().eq('id', id)); await sb.storage.from('shots').remove([x.path, thumbOf(x.path)]); }, loadAlbums);
     },
     async addAlbumComment(photoId, text) {
       const t = text.trim().slice(0, 200); if (!t) return false;
@@ -521,6 +538,36 @@ export const useStore = create<State & Actions>((set, get) => {
     },
   };
 });
+
+/** Small copy for grids and folders, saved next to the photo as name.t.jpg */
+const THUMB = 480;
+const thumbOf = (p: string) => p.replace(/\.jpg$/, '.t.jpg');
+
+/**
+ * Signed links are kept on the phone for days and reused, so the same link (and the browser's copy of the photo)
+ * is used again on the next launch instead of downloading every photo afresh.
+ */
+const URLS = 'woori-urls', TTL = 60 * 60 * 24 * 7;
+type UrlCache = Record<string, { u: string; e: number }>;
+const readUrls = (): UrlCache => { try { return JSON.parse(localStorage.getItem(URLS) || '{}'); } catch { return {}; } };
+const writeUrls = (c: UrlCache) => { try { localStorage.setItem(URLS, JSON.stringify(c)); } catch { /* full */ } };
+function forgetUrl(p: string) { const c = readUrls(); delete c[p]; writeUrls(c); }
+async function signAll(paths: string[]): Promise<Map<string, string | null>> {
+  const c = readUrls(), now = Date.now(), out = new Map<string, string | null>(), need: string[] = [];
+  for (const k of Object.keys(c)) if (c[k].e < now) delete c[k];
+  for (const p of new Set(paths)) { const x = c[p]; if (x && x.e - now > 864e5) out.set(p, x.u || null); else need.push(p); }
+  for (let i = 0; i < need.length; i += 100) {
+    const part = need.slice(i, i + 100);
+    const r = await sb.storage.from('shots').createSignedUrls(part, TTL);
+    (r.data ?? []).forEach((x, j) => {
+      const p = part[j];
+      if (x.signedUrl && !x.error) { out.set(p, x.signedUrl); c[p] = { u: x.signedUrl, e: now + TTL * 1000 - 60e3 }; }
+      else { out.set(p, null); c[p] = { u: '', e: now + 864e5 + 10 * 60e3 }; } // missing (e.g. no thumbnail yet): ask again in 10 min
+    });
+  }
+  writeUrls(c);
+  return out;
+}
 
 /** Keep the photo's own shape; only shrink so the long side is at most `max` px. */
 async function shrinkKeep(f: Blob, max: number): Promise<{ blob: Blob; w: number; h: number }> {
