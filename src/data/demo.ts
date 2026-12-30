@@ -4,6 +4,8 @@ import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wi
 
 const T = todaySeoul();
 let n = 0; export const demoId = () => `d${++n}`;
+/** older sample dates: days ago, title, who wrote it */
+export const DEMO_DATES: [number, string, 'a' | 'b'][] = [[290, '벚꽃산책', 'a'], [231, '통영 여행', 'b'], [230, '통영 여행', 'b'], [166, '빙수', 'a'], [120, '남해 여행', 'a'], [119, '남해 여행', 'a'], [58, '단풍', 'b'], [17, '떡볶이', 'a'], [22, '크리스마켓', 'b']];
 export const demoData = (): { meId: string; members: Member[]; couple: Couple; events: CalEvent[]; requests: DateRequest[]; unavailable: Unavailable[]; wishes: Wish[]; notif: NotifPrefs } => ({
   meId: 'a',
   members: [
@@ -18,6 +20,7 @@ export const demoData = (): { meId: string; members: Member[]; couple: Couple; e
     { id: demoId(), authorId: 'b', title: '치과', memo: '', visibility: 'private', allDay: false, startDate: addDays(T, 3), endDate: addDays(T, 3), startTime: '10:00', endTime: null, version: 1 },
   ],
   requests: [
+    ...DEMO_DATES.map(([ago, title, by], i): DateRequest => ({ id: `dd${i}`, date: addDays(T, -ago), requesterId: by, status: 'confirmed', respondedBy: by, message: '', readAt: null, title, memo: '', titleBy: by })),
     { id: 'rec2', date: addDays(T, -10), requesterId: 'a', status: 'confirmed', respondedBy: 'a', message: '', readAt: null, title: '전시', memo: '', titleBy: 'a' },
     { id: 'rec3', date: addDays(T, -34), requesterId: 'a', status: 'confirmed', respondedBy: 'b', message: '', readAt: null, title: '무비데이', memo: '', titleBy: 'a' },
     { id: 'rec1', date: addDays(T, -3), requesterId: 'b', status: 'confirmed', respondedBy: 'b', message: '', readAt: null, title: '한강피크닉', memo: '돗자리 펴고 치킨 먹음. 노을 예뻤다', titleBy: 'b' },

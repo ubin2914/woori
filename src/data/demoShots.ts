@@ -7,7 +7,9 @@ const pic = (sky: string, a: string, b: string) => 'data:image/svg+xml;utf8,' + 
 
 export function demoShots(): DayShot[] {
   const T = todaySeoul(), at = new Date().toISOString();
+  const more: [number, string, string, string, string][] = [[290, '꽃비 맞음', '#F3CFD9', '#B98A98', '#D3A6B2'], [230, '바다다 바다', '#BFDDEB', '#5F8FA6', '#86B3C7'], [120, '또 오자', '#C6E3DF', '#5E938C', '#8AB8B1'], [58, '낙엽 왕창', '#EBCFA8', '#A9793F', '#C99A5E'], [22, '뱅쇼 최고', '#E9C3BC', '#8E4F49', '#B87A72'], [17, '치즈 추가', '#F1D3B5', '#B0713F', '#D09664']];
   return [
+    ...more.map(([ago, text, sky, a, b], i): DayShot => ({ id: `m${i}`, date: addDays(T, -ago), authorId: i % 2 ? 'b' : 'a', path: 'demo', text, url: pic(sky, a, b), at })),
     { id: 's1', date: addDays(T, -3), authorId: 'a', path: 'demo', text: '에스코트 고마워', url: pic('#E7C9C4', '#8C7A7A', '#A99A9C'), at },
     { id: 's2', date: addDays(T, -3), authorId: 'b', path: 'demo', text: '너 해방 ㅋ', url: pic('#C9D3D8', '#7C8288', '#98A1A8'), at },
     { id: 's3', date: addDays(T, -10), authorId: 'b', path: 'demo', text: '그림 좋았다', url: pic('#D6D0BF', '#857D70', '#A59D8D'), at },

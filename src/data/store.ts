@@ -30,8 +30,8 @@ interface State {
   // ui
   month: Ym;
   selected: Ymd | null; rangeEnd: Ymd | null;
-  sheet: null | 'day' | 'event' | 'settings' | 'inbox' | 'shot' | 'album' | 'report';
-  shotDate: Ymd | null; shotBack: boolean; reportMonth: Ym | null;
+  sheet: null | 'day' | 'event' | 'settings' | 'inbox' | 'shot' | 'album' | 'report' | 'recap';
+  shotDate: Ymd | null; shotBack: boolean; reportMonth: Ym | null; recapYear: number | null; recapBack: boolean;
   editingId: string | null;
   toast: string | null;
 }
@@ -44,7 +44,7 @@ interface Actions {
   saveEvent(e: EventInput): Promise<boolean>; deleteEvent(id: string): Promise<boolean>;
   requestDate(d: Ymd, message?: string): Promise<boolean>; recordDates(ds: Ymd[], message?: string, title?: string): Promise<number>; updateNote(id: string, title: string, memo: string): Promise<boolean>; readLetter(id: string): Promise<void>; addWord(reqId: string, text: string, kind?: 'date' | 'shot'): Promise<boolean>; deleteWord(id: string): Promise<boolean>; respond(id: string, accept: boolean): Promise<boolean>; cancelRequest(id: string): Promise<boolean>;
   setUnavailable(d: Ymd, on: boolean): Promise<boolean>;
-  openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void;
+  openShot(d: Ymd, fromAlbum?: boolean): void; openAlbum(): void; openReport(m: Ym): void; openRecap(year: number, fromReport?: boolean): void;
   createAlbum(name: string): Promise<string | null>; renameAlbum(id: string, name: string): Promise<boolean>; deleteAlbum(id: string): Promise<boolean>;
   addAlbumPhotos(albumId: string, files: File[]): Promise<number>; deleteAlbumPhoto(id: string): Promise<boolean>;
   addAlbumComment(photoId: string, text: string): Promise<boolean>; deleteAlbumComment(id: string): Promise<boolean>;
@@ -212,12 +212,12 @@ export const useStore = create<State & Actions>((set, get) => {
   return {
     phase: 'loading', meId: '', coupleId: '', members: [], couple: { startedOn: todaySeoul(), annivPrefs: {} },
     events: [], requests: [], unavailable: [], wishes: [], inbox: [], words: [], shots: [], albums: [], albumPhotos: [], albumComments: [], busy: false,
-    shotDate: null, shotBack: false, reportMonth: null,
+    shotDate: null, shotBack: false, reportMonth: null, recapYear: null, recapBack: false,
     notif: { all: true, date: true, shared: true, wish: true, anniversary: true, offsets: [0, 1] },
     month: ymOf(todaySeoul()), selected: null, rangeEnd: null, sheet: null, editingId: null, toast: null,
 
     async init() {
-      if (DEMO) { set({ ...demoStore, shots: demoShots(), ...demoAlbums(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests[0].date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString(), kind: 'date' }], phase: 'ready' }); return; }
+      if (DEMO) { set({ ...demoStore, shots: demoShots(), ...demoAlbums(), inbox: demoInbox(), words: [{ id: 'w1', ref: 'rec1', date: demoStore.requests.find((r) => r.id === 'rec1')!.date, authorId: 'b', text: '다음엔 김밥도 싸 가자', at: new Date().toISOString(), kind: 'date' }], phase: 'ready' }); return; }
       const { data } = await sb.auth.getSession();
       await afterSession(data.session);
       sb.auth.onAuthStateChange((ev, s) => {
@@ -283,13 +283,14 @@ export const useStore = create<State & Actions>((set, get) => {
       if (on) { const r = await sb.from('unavailable_days').upsert(ds.map((date) => ({ user_id: get().meId, couple_id: get().coupleId, date, batch })), { onConflict: 'user_id,date', ignoreDuplicates: true }); if (r.error) throw r.error; }
       else ok(await sb.from('unavailable_days').delete().eq('user_id', get().meId).in('date', ds));
     }, loadUnavailable); },
-    closeSheet: () => set((s) => (s.sheet === 'shot' && s.shotBack ? { sheet: 'album', shotBack: false } : s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
+    closeSheet: () => set((s) => (s.sheet === 'recap' && s.recapBack ? { sheet: 'report', recapBack: false } : s.sheet === 'shot' && s.shotBack ? { sheet: 'album', shotBack: false } : s.sheet === 'event' && s.selected ? { sheet: 'day', editingId: null } : { sheet: null, editingId: null, selected: null, rangeEnd: null })),
     openEvent: (id) => set({ sheet: 'event', editingId: id }),
     openSettings: () => set({ sheet: 'settings' }),
     openInbox: () => set({ sheet: 'inbox' }),
     openShot: (d, fromAlbum = false) => set({ sheet: 'shot', shotDate: d, shotBack: fromAlbum, selected: null, rangeEnd: null }),
     openAlbum: () => set({ sheet: 'album', shotDate: null }),
     openReport: (m) => set({ sheet: 'report', reportMonth: m }),
+    openRecap: (recapYear, fromReport = false) => set({ sheet: 'recap', recapYear, recapBack: fromReport }),
     // my photo for a date: replace keeps one row per person per day; the old file is removed after the new one is saved
     saveShot: (d, file, text) => {
       const t = text.trim().slice(0, 20);
@@ -388,9 +389,10 @@ export const useStore = create<State & Actions>((set, get) => {
     },
     openLink: (url) => {
       const q = new URLSearchParams(url.split('?')[1] ?? '');
-      const d = q.get('date'), m = q.get('month'), sh = q.get('shot'), rp = q.get('report');
+      const d = q.get('date'), m = q.get('month'), sh = q.get('shot'), rp = q.get('report'), rc = q.get('recap');
       set({ sheet: null });
       if (sh && /^\d{4}-\d{2}-\d{2}$/.test(sh)) get().openShot(sh);
+      else if (rc && /^\d{4}$/.test(rc)) get().openRecap(Number(rc));
       else if (rp && /^\d{4}-\d{2}$/.test(rp)) get().openReport(rp);
       else if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) get().openDay(d);
       else if (m && /^\d{4}-\d{2}$/.test(m)) { get().setMonth(m); if (q.has('wish')) setTimeout(() => document.getElementById('wishlist')?.scrollIntoView({ behavior: 'smooth' }), 50); }
