@@ -10,6 +10,7 @@ import { Inbox } from './components/Inbox';
 import { ShotSheet } from './components/Shot';
 import { Album, AlbumHome } from './components/Album';
 import { Report } from './components/Report';
+import { Recap } from './components/Recap';
 import { PullRefresh } from './components/PullRefresh';
 import { WishFab } from './components/WishFab';
 import { LogoMotion } from './components/LogoMotion';
@@ -40,7 +41,7 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'ready') return;
     const q = new URLSearchParams(location.search);
-    if (['date', 'month', 'shot', 'report'].some((k) => q.has(k))) {
+    if (['date', 'month', 'shot', 'report', 'recap'].some((k) => q.has(k))) {
       useStore.getState().openLink(location.search);
       history.replaceState(null, '', location.pathname);
     }
@@ -76,6 +77,7 @@ export default function App() {
       {sheet === 'inbox' && <Inbox />}
       {sheet === 'album' && <Album />}
       {sheet === 'report' && <Report />}
+      {sheet === 'recap' && <Recap />}
       {sheet === 'shot' && <ShotSheet key={useStore.getState().shotDate ?? ''} />}
       <WishFab />
       <Tour />

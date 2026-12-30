@@ -154,6 +154,7 @@ async function daily() {
       }
     }
   }
+  n += await recap();
   // 매월 1일: 지난달 리포트
   if (parts(today)[2] === 1) {
     const prev = addDays(today, -1);
@@ -167,11 +168,25 @@ async function daily() {
   return n;
 }
 
+/** December 31: 우리의 연말결산 is ready. Runs from the 09:00 job, and again at 21:00 only for anyone it missed (once per year each). */
+async function recap() {
+  const today = todaySeoul();
+  if (today.slice(5) !== '12-31') return 0;
+  const year = today.slice(0, 4);
+  const couples = (await db.from('couples').select('id, started_on').lte('started_on', today)).data ?? [];
+  let n = 0;
+  for (const c of couples) for (const m of await membersOf(c.id)) {
+    if (!(await once(m.user_id, 'recap', year))) continue;
+    n += await sendTo(m.user_id, 'date_on', { title: `${year} 우리의 연말결산이 도착했어요!`, body: '', url: `${APP}?recap=${year}`, tag: `recap-${year}` });
+  }
+  return n;
+}
+
 /** Daily 21:00 Seoul: today's date → ask for 우리의 한장; yesterday's date still missing a photo → one more nudge. */
 async function evening() {
   const today = todaySeoul(), yday = addDays(today, -1);
   const reqs = (await db.from('date_requests').select('couple_id, date').eq('status', 'confirmed').in('date', [today, yday])).data ?? [];
-  let n = 0;
+  let n = await recap();
   const seen = new Set<string>();
   for (const r of reqs) {
     const k = `${r.couple_id}:${r.date}`; if (seen.has(k)) continue; seen.add(k);

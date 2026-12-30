@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useStore } from '../data/store';
 import { DEMO } from '../config';
 import { sb } from '../lib/supabase';
@@ -8,6 +8,7 @@ import { anniversariesBetween, dayCount, DAY_EMOJI } from '../lib/anniversaries'
 import { annivColor, annivIcon } from '../lib/annivIcons';
 import { useAnnivInput, useToday } from './hooks';
 import { Tile, useShotDays } from './Album';
+import { recapYears } from '../lib/recap';
 
 /** Monthly report: days together, how many dates, wishes done, the days we spent, and that month's 우리의 한장. */
 export function Report() {
@@ -41,6 +42,7 @@ export function Report() {
 
   const started = end >= inp.startedOn;
   const diff = n - prev;
+  const recaps = recapYears(inp.startedOn, today);
   return (
     <div className="page report-page" role="dialog" aria-modal="true" aria-label={`${m}월의 우리`}>
       <header className="page-h inbox-h">
@@ -52,6 +54,11 @@ export function Report() {
         </span>
       </header>
       <div className="page-b rp">
+        {recaps.map((r) => (
+          <button key={r} type="button" className="rp-recap" onClick={() => { useStore.setState({ reportMonth: ym }); s.openRecap(r, true); }}>
+            <span><b>{r} 우리의 연말결산</b><small>다시보기</small></span><Play aria-hidden="true" />
+          </button>
+        ))}
         {current && <p className="muted small rp-live">이번 달은 아직 쌓이는 중이에요</p>}
         <div className="rp-card rp-big">
           <small>우리가 함께한 지</small>
