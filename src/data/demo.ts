@@ -5,7 +5,7 @@ import type { CalEvent, Couple, DateRequest, Member, NotifPrefs, Unavailable, Wi
 const T = todaySeoul();
 let n = 0; export const demoId = () => `d${++n}`;
 /** older sample dates: days ago, title, who wrote it */
-export const DEMO_DATES: [number, string, 'a' | 'b'][] = [[290, '벚꽃산책', 'a'], [231, '통영 여행', 'b'], [230, '통영 여행', 'b'], [166, '빙수', 'a'], [120, '남해 여행', 'a'], [119, '남해 여행', 'a'], [58, '단풍', 'b'], [17, '떡볶이', 'a'], [22, '크리스마켓', 'b']];
+export const DEMO_DATES: [number, string, 'a' | 'b'][] = [[290, '진해 여행', 'a'], [231, '통영 여행', 'b'], [230, '통영 여행', 'b'], [166, '빙수', 'a'], [120, '남해 여행', 'a'], [119, '남해 여행', 'a'], [58, '춘천 여행', 'b'], [17, '떡볶이', 'a'], [22, '크리스마켓', 'b']];
 export const demoData = (): { meId: string; members: Member[]; couple: Couple; events: CalEvent[]; requests: DateRequest[]; unavailable: Unavailable[]; wishes: Wish[]; notif: NotifPrefs } => ({
   meId: 'a',
   members: [

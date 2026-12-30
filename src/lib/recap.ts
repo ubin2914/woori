@@ -3,15 +3,18 @@
 // No randomness, so both people see the same story.
 import type { AlbumPhoto, DateRequest, DateWord, DayShot } from '../data/types';
 import { anniversariesBetween, dayCount, type AnnivInput } from './anniversaries';
-import { parts, type Ymd } from './date';
+import { diffDays, parts, type Ymd } from './date';
 
 export interface RecapPhoto { id: string; url: string; thumb: string; label: string; title: string }
+/** One day in the photo sequence: one photo, or both of ours side by side. */
+export interface Slide { key: string; label: string; title: string; pics: { p: RecapPhoto; authorId: string }[] }
 export interface Line { id: string; authorId: string; text: string; letter?: boolean }
 export interface Talk { date: Ymd; title: string; lines: Line[] }
 export interface Keyword { text: string; w: number }
 export interface RecapData {
   year: number; first: boolean; days: number; dates: number; annivs: number;
-  photoCount: number; photos: RecapPhoto[];
+  photoCount: number; photos: RecapPhoto[]; slides: Slide[];
+  dayMarks: { total: number; from: number; to: number; dates: number[] };
   months: number[]; best: { month: number; n: number; titles: string[]; photos: RecapPhoto[] } | null;
   talks: Talk[]; keywords: Keyword[]; line: string; hue: number;
 }
@@ -74,6 +77,13 @@ export function buildRecap(i: RecapInput): RecapData {
   const main = fillUp(shots, 6 - Math.min(fromAlbum.length, 6)).map(shotPhoto);
   const photos = [...main.slice(0, -1), ...fromAlbum, ...main.slice(-1)];
 
+  // the sequence: days where both of us left a photo come first when there are too many
+  const slideDays = [...new Set(shots.map((x) => x.date))];
+  const both = slideDays.filter((x) => shots.filter((y) => y.date === x).length > 1);
+  const chosen = new Set(both.length >= 6 ? spread(both, 6) : [...both, ...spread(slideDays.filter((x) => !both.includes(x)), 6 - both.length)]);
+  const slides: Slide[] = slideDays.filter((x) => chosen.has(x)).map((x) => ({ key: x, label: md(x), title: titleOf(x), pics: shots.filter((y) => y.date === x).slice(0, 2).map((y) => ({ p: shotPhoto(y), authorId: y.authorId })) }));
+  for (const p of fromAlbum.slice(0, Math.max(1, 6 - slides.length))) slides.splice(Math.max(0, slides.length - 1), 0, { key: p.id, label: '우리의 앨범', title: p.label, pics: [{ p, authorId: album.find((x) => x.id === p.id)!.authorId }] });
+
   // the month we met most (a tie goes to the later month)
   const months = Array.from({ length: 12 }, (_, m) => days.filter((d) => parts(d)[1] === m + 1).length);
   const top = Math.max(...months);
@@ -82,7 +92,7 @@ export function buildRecap(i: RecapInput): RecapData {
   const best = top > 0 ? {
     month: bm, n: top,
     titles: [...new Set(days.filter(inBest).map(titleOf).filter(Boolean))].slice(0, 6),
-    photos: fillUp(shots.filter((x) => inBest(x.date)), 4).map(shotPhoto),
+    photos: fillUp(shots.filter((x) => inBest(x.date)), 8).map(shotPhoto),
   } : null;
 
   // what we said: letter, photo lines and 한마디 of the same day, read as one small conversation
@@ -122,6 +132,8 @@ export function buildRecap(i: RecapInput): RecapData {
   const ours = anniversariesBetween(i.anniv, a, b).filter((x) => byDate.has(x.date));
   return {
     year, first, days: Math.max(0, dayCount(a, b)), dates: days.length, annivs: new Set(ours.map((x) => x.date)).size,
-    photoCount: shots.length + album.length, photos, months, best, talks: picked, keywords, line, hue: theme?.hue ?? 338,
+    photoCount: shots.length + album.length, photos, slides,
+    dayMarks: { total: diffDays(`${year}-01-01`, `${year}-12-31`) + 1, from: diffDays(`${year}-01-01`, a), to: diffDays(`${year}-01-01`, b), dates: days.map((x) => diffDays(`${year}-01-01`, x)) },
+    months, best, talks: picked, keywords, line, hue: theme?.hue ?? 338,
   };
 }
